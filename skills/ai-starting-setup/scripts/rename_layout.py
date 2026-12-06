@@ -169,13 +169,16 @@ def main(argv=None) -> int:
     ap.add_argument("--also", action="append", default=[], help="other folders whose references to rewrite")
     ap.add_argument("--trash", default="98 Trash", help="trash folder (never rewritten)")
     ap.add_argument("--brain", default="", help="replaces __BRAIN__ in the map (your brain folder name)")
+    ap.add_argument("--human", default="", help="replaces __HUMAN__ in the map (your human folder name)")
+    ap.add_argument("--machine", default="", help="replaces __MACHINE__ in the map (your machine folder name)")
     ap.add_argument("--exclude", action="append", default=[], help="files or folders never rewritten")
     ap.add_argument("--apply", action="store_true")
     a = ap.parse_args(argv)
     vault = Path(a.vault).expanduser().resolve()
     renames = json.loads(Path(a.map).read_text(encoding="utf-8"))["renames"]
-    if a.brain:
-        renames = [[o.replace("__BRAIN__", a.brain), n.replace("__BRAIN__", a.brain)] for o, n in renames]
+    for tok, val in (("__BRAIN__", a.brain), ("__HUMAN__", a.human), ("__MACHINE__", a.machine)):
+        if val:
+            renames = [[o.replace(tok, val), n.replace(tok, val)] for o, n in renames]
     pairs = []
     for old, new in renames:
         pairs += tails(old, new, a.trash)

@@ -138,6 +138,16 @@ To see what is past its purge date (this never deletes):
 {{setup}} trash
 ```
 
+## root-guard
+### Why
+The vault root holds only the zones (brain, Human, Machine, Projects), `00 Start here.md` and the trash. A stray folder at the root means an LLM or a sync put something where nobody looks for it.
+### Do
+`check` lists the root and warns with the names that do not belong (hidden entries are ignored). It never moves anything: move each into a zone yourself, or into the trash.
+If `check` also reports files in the old layout (Profile, Owner only or Machine inside the brain folder), move them once, dry run first (add `--apply` to do it):
+```
+python3 "{{skill}}/scripts/rename_layout.py" --vault "{{vault}}" --brain "{{brain}}" --human "{{human}}" --machine "{{machine}}" --map "{{skill}}/assets/layout/zones-v1.json"
+```
+
 ## llm-wiring
 ### Why
 Each LLM tool reads one settings file at the start of every session. A short pointer in that file sends it to the vault rules, so you never paste rules into each tool again: change a rule once in the vault, every tool follows it.
@@ -152,7 +162,7 @@ It creates the file if missing (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/
 ```
 2. Chat apps (claude.ai, ChatGPT, Gemini app) can't be set up by a script. Open this note in Obsidian and paste each line into that app's settings, as the note says:
 ```
-{{brain}}/99 Owner only/01 Personalization lines.md
+{{human}}/99 Owner only/01 Personalization lines.md
 ```
 3. Restart each LLM tool so it reads the new file.
 
@@ -399,7 +409,7 @@ The system needs upkeep like any project: tidy notes, triage ideas, keep skills 
 ```
 {{setup}} apply admin-project
 ```
-3. Open `{{brain}}/99 Owner only/02 Admin project.md` with the user and walk through the section for their main LLM: create the project, paste the instructions, start the two standing threads with their starter prompts, and create the weekly audit as a scheduled task. Each item is in its own copy box.
+3. Open `{{human}}/99 Owner only/02 Admin project.md` with the user and walk through the section for their main LLM: create the project, paste the instructions, start the two standing threads with their starter prompts, and create the weekly audit as a scheduled task. Each item is in its own copy box.
 
 ## finish
 ### Why

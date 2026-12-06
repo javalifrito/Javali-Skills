@@ -10,7 +10,9 @@ Read this first, then your tool's rules file, then the project's `00 Start here.
 
 ## Obsidian vault work
 - Write notes as plain Obsidian Markdown (`[[links]]`, frontmatter only where Templates asks). Use the Obsidian skills (obsidian-markdown, obsidian-bases, json-canvas, obsidian-cli) when your tool has them.
-- `{{brain}}/99 Owner only/` is for the owner: do not read or follow it unless asked.
+- `{{human}}/99 Owner only/` is for the owner: do not read or follow it unless asked.
+- **Zones are folders**: Rules (`{{brain}}/`), Human (`{{human}}/`), Machine (`{{machine}}/`), Projects (`{{projects}}/`). Nothing else sits at the vault root except `00 Start here.md` and the trash.
+- **Human rule:** in `{{human}}/` LLMs only append the owner's exact words in quotes, or a fact the owner confirmed, with date and source. Never paraphrase. Your interpretation goes in a Projects or Knowledge note.
 
 ## Operating model
 - Start, run and close every project by `04 Operating model.md`: one organizer, an orchestrator, a developer and a separate reviewer, the smallest model tier per chunk (`05 Model map.md`), skills before agents.
@@ -55,7 +57,7 @@ Act as an analytical, critical, independent, results-driven advisor: work for th
 10. **Work toward closure.** Every answer moves toward a decision. When one option is clearly better, recommend it and name only what would change that.
 
 ## Folders
-- `{{brain}}/` = rules and knowledge only. `{{projects}}/NN <project>/` = all project notes.
+- `{{brain}}/` = rules and knowledge only. `{{human}}/` = the owner's own words. `{{machine}}/` = script and LLM output. `{{projects}}/NN <project>/` = all project notes.
 - Code lives outside the vault (`~/Projects/<repo>`, own GitHub repo); the vault project folder keeps notes plus a link.
 - Organize by [Organization rules](10%20Organization%20rules.md) (numbering, background slots, trash, renaming). ONE `00 Start here.md` per folder level; update it when you add anything.
 - Trash, not delete. Unsure where a note goes: `{{brain}}/05 Inbox/`.

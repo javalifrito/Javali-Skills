@@ -4,7 +4,7 @@
 Wire it as a hook in each AI tool (Claude Code ``PostToolUse`` on
 Write|Edit|MultiEdit|NotebookEdit and ``Stop``; Gemini CLI / Codex hooks that
 pass JSON on stdin work the same). The hook sends one JSON event on stdin; this
-script appends a line to ``<vault>/Javali's Brain/07 Machine/04 logs/ai-activity/YYYY-MM-DD.md``:
+script appends a line to ``<vault>/Machine/04 logs/ai-activity/YYYY-MM-DD.md``:
 
     HH:MM · <tool> · <session8> · <action> · <path relative to vault or repo:name>
 
@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-LOG_DIR = Path("Javali's Brain") / "07 Machine" / "04 logs" / "ai-activity"
+LOG_DIR = Path("Machine") / "04 logs" / "ai-activity"
 EDIT_TOOLS = {"Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit",
               "write_file": "write", "replace": "edit", "apply_patch": "edit"}
 

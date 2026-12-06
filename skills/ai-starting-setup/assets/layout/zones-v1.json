@@ -1,0 +1,9 @@
+{
+ "about": "Zones v1 (2026-12-06): the vault root holds zones. Profile and Owner only move out of the brain folder to Human; Machine (was 07 Machine) and Dashboards (was 08 Dashboards) move to Machine. __BRAIN__, __HUMAN__, __MACHINE__ = your folder names. Used by brain_setup.py (old locations are reported, never recreated) and by rename_layout.py (--brain --human --machine). Order matters: Machine is renamed before Dashboards moves into it.",
+ "renames": [
+  ["__BRAIN__/03 Profile", "__HUMAN__/01 Profile"],
+  ["__BRAIN__/99 Owner only", "__HUMAN__/99 Owner only"],
+  ["__BRAIN__/07 Machine", "__MACHINE__"],
+  ["__BRAIN__/08 Dashboards", "__MACHINE__/08 Dashboards"]
+ ]
+}
