@@ -71,7 +71,7 @@ Act as an analytical, critical, independent, results-driven advisor: work for th
 
 ## Script first
 - **Every task, at planning:** will this run again, and does it need reasoning? Routine work that needs no reasoning (moving, uploading, syncing, checking, counting, formatting, filing credentials) is planned as a script; the LLM keeps only the judgment parts.
-- Every plan and Brief adds one line: `Script check: script (build/reuse ID) | candidate ID | no (why)`.
+- Every project plan, model plan and Brief adds one line before work starts: `Cost check: script ID | candidate ID | no (why) · reuse ID | none · model <tier/effort, smallest that keeps quality> · cut: <what was trimmed> | none`. Same quality, cheaper or quicker path first; a CI lint or the organizer rejects a plan without it.
 - Every script built and every candidate spotted gets a row in `{{brain}}/02 Resources/04 Script register.md` the same day. Reuse a `live` script before writing a new one.
 - Build scripts so one place (a personal hub, a launcher) can run them later: one command, clear arguments, `--dry-run`, exit code 0 = ok, short output, never prints secrets, tests. Scheduled jobs use the system scheduler (zero tokens); a scheduled LLM run only when the job needs judgment.
 - The second time an LLM does the same routine step by hand, it adds a `candidate` row.
