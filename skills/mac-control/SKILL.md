@@ -20,5 +20,5 @@ Never drive the GUI, take screenshots or use computer use for these. Run the `ma
 
 - Not on the Mac (cloud session)? Send the same action as an order: `python3 "Projects/04 Second Brain/05 Automations/12 mac-orders/mac_orders.py" new --vault . --action <action> --arg k=v`, merge it, read `Javali's Brain/06 Bridge/09 Mac orders/results/<id>.json` about a minute later.
 - `command not found: mac`: ask the Mac coordinator to run the install script; don't fall back to the GUI.
-- `status: refused` names the missing tool (`brew install brightness` or `blueutil`) or the bad argument. Report it; don't improvise another way.
+- `refused`, `failed` or `unavailable` names the bad argument or why macOS refused (for example Bluetooth permission, an external display). No install needed on the Mac (no Homebrew). Report it; don't improvise another way.
 - Anything outside this table (volume, apps, scripts): not allowed yet. Propose it as a new allowlisted action (code change + tests + owner OK).
