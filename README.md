@@ -48,6 +48,7 @@ Signals engine: `tools/signals/signals_engine.py --config cfg.json collect|judge
 |---|---|
 | [ai-starting-setup](skills/ai-starting-setup/) | Sets up, checks or repairs a second brain every LLM shares: Obsidian vault, shared rules, private GitHub copy, Google Drive backup, health alerts, shared skills. Newbie-friendly, step by step, never overwrites. |
 | [learning-on-the-go](skills/learning-on-the-go/) | Optional tutor: when learning mode is on, explains new concepts in short cards, skips what you already know, and runs a quick zero-token quiz. Off by default. |
+| [mac-control](skills/mac-control/) | Controls the owner's Mac (sleep, brightness %, screen off, Wi-Fi, Bluetooth, keep awake, status) with one zero-token `mac` command instead of computer use. Needs the vault's mac-orders install. |
 | [skill-reviewer](skills/skill-reviewer/) | One reviewer for every LLM: audit a third-party skill before install, inventory what each tool has and move duplicates to a dated trash, share a skill to this repo, review your own skill before merging. |
 | [skill-security-audit](skills/skill-security-audit/) | Audits any shared skill, plugin, MCP server or hook before you install it. Returns APPROVE / APPROVE WITH CONDITIONS / REJECT. |
 

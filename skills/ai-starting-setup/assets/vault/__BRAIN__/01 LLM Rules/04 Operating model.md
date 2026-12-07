@@ -12,7 +12,7 @@ Every project starts with three roles. Never the same session as developer and r
 1. Read the project's `00 Start here.md` and its open `91 Findings.md` lines.
 2. Brief: goal, context, constraints, done-when (`04 Knowledge/03 Templates.md`).
 3. Split into chunks, each with a model tier (`05 Model map.md`, after the Model check in Shared rules), a role and a skill.
-4. **Skills first:** run the `Script check` (Shared rules, Script first), then: a script, then an existing skill, then a new skill, then an extra agent.
+4. **Skills first:** run the `Cost check` (Shared rules, Script first), then: a script, then an existing skill, then a new skill, then an extra agent.
 5. The orchestrator decides whether more is needed to go faster or better: extra developers, extra skills, a research helper, or parallel work. It states the gain, the extra cost and how it runs on the tool in use (below). Parallel work needs the owner's yes.
 6. Write the plan in the project's State block.
 
