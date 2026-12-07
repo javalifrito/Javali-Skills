@@ -18,7 +18,7 @@ Never drive the GUI, take screenshots or use computer use for these. Run the `ma
 | Wi-Fi off for N minutes (comes back by itself) | `mac wifi_off minutes=10` |
 | Bluetooth on/off | `mac bluetooth state=off` |
 
-- Not on the Mac (cloud session)? Send the same action as an order: `python3 "Projects/04 Second Brain/05 Automations/12 mac-orders/mac_orders.py" new --vault . --action <action> --arg k=v`, merge it, read `Javali's Brain/06 Bridge/09 Mac orders/results/<id>.json` about a minute later.
+- Not on the Mac (cloud session, in a javali-vault clone)? One call sends the order, merges it and waits for the Mac's answer (about 15-30 s): `python3 -I "Projects/04 Second Brain/05 Automations/12 mac-orders/mac_orders.py" send --vault . --branch <your push branch> --action <action> --arg k=v`. Exit 0 prints the result; exit 3 means sent but no answer yet (Mac asleep or offline), so check `Javali's Brain/06 Bridge/09 Mac orders/results/` later. Never write order files by hand.
 - `command not found: mac`: ask the Mac coordinator to run the install script; don't fall back to the GUI.
 - `refused`, `failed` or `unavailable` names the bad argument or why macOS refused (for example Bluetooth permission, an external display). No install needed on the Mac (no Homebrew). Report it; don't improvise another way.
 - Anything outside this table (volume, apps, scripts): not allowed yet. Propose it as a new allowlisted action (code change + tests + owner OK).
