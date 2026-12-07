@@ -12,4 +12,4 @@ Restart protocol: after a restart, a recycled or compacted session reads ONLY th
 3. [02 Decisions and rules](02%20Decisions%20and%20rules.md): only when a rule or decision question comes up.
 
 ## Write as it happens
-One line per decision in `02`, the moment it is made: `- YYYY-MM-DD · decision · where it lives` (the owner's words verbatim and dated). Do not push through a long chat: at about 60% context, update the State block and this log and continue in a fresh session.
+One line per decision in `02`, the moment it is made: `- YYYY-MM-DD · decision · where it lives` (the owner's words verbatim and dated). Context budget: watch your own context use; at about 60% of the window and after every meaningful change, checkpoint state, open work and decisions here and in the State block, tell your threads and sub-agents to log themselves, then compact or continue in a fresh session, without the owner noticing.
