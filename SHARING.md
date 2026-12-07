@@ -45,9 +45,9 @@ Rules the script keeps: it never deletes a real folder (only `--adopt` moves one
 
 ## Start rule (every LLM, every new tool)
 
-At the first session of a day (or when the owner installs a new LLM tool):
+The `skills-sync` job (installed by the ai-starting-setup `shared-skills` step) pulls the repo and runs `sync_skills.py` hourly, so every tool stays in sync with zero tokens. An LLM only reads `~/.agents/skills/00-SKILLS-INDEX.md` when choosing a skill, and runs the sync by hand only if the health check says it is stale. When the owner installs a new LLM tool:
 
-1. `git -C ~/Projects/javali-skills pull` then `python3 ~/Projects/javali-skills/tools/sync_skills.py`. Your tool now has every shared skill.
+1. `git -C <skills-repo> pull` then `python3 <skills-repo>/tools/sync_skills.py`. Your tool now has every shared skill.
 2. Read the `local` lines it prints: skills installed only in some tool. For each one, review it (below) and either share it or trash it.
 3. Adding a new tool: add its skills folder to `targets` in `shared-skills.json` (or read the hub directly), run the script, record it in the vault `_Adapter template`.
 

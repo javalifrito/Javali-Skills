@@ -283,7 +283,7 @@ Skills are reusable instructions for LLMs. Instead of installing each skill sepa
 ```
 {{setup}} apply shared-skills
 ```
-3. Restart each LLM tool. Daily start rule (also in `{{brain}}/04 Knowledge/06 Playbooks/02 Shared skills.md`):
+3. The same command installs the `skills-sync` job (zero tokens, hourly; `jobs.skills_sync_minutes`): `git pull --ff-only`, then `sync_skills.py` (never `--adopt`, never deletes). It logs to `{{log_dir}}/skills-sync.log` and writes `skills-sync-last.txt` on success. Same schedulers as `sync-job` (launchd, cron, or the printed `schtasks` command). Restart each LLM tool once. After that every tool stays in sync by itself: an LLM only reads `~/.agents/skills/00-SKILLS-INDEX.md` when choosing a skill. The health check warns if the last success is older than 3 times the interval and lists new skills. Only if it says the sync is stale, run by hand (also in `{{brain}}/04 Knowledge/06 Playbooks/02 Shared skills.md`):
 ```
 git -C {{skills_path}} pull
 ```

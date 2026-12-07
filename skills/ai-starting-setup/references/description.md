@@ -35,7 +35,7 @@ You use several AI tools (Claude, ChatGPT/Codex, Gemini/Antigravity, others). Ea
 | 13 | sync-job | Keeps computer and GitHub in step every 5 minutes | Scheduled job (macOS launchd, Linux cron, Windows Task Scheduler) running `vault-sync.sh`; conflicts keep both versions and raise `05 Inbox/SYNC CONFLICT.md` | Yes |
 | 14 | backup-job | Hourly Google Drive backup, 30 days of versions, 3 daily zips | Scheduled job running `vault_backup.py`; `06 Bridge/05 Backup log.md` | Yes |
 | 15 | health-check | Problems appear as a note | `05 Inbox/HEALTH ALERT.md` when something fails; moves itself to trash when fixed | — |
-| 16 | shared-skills | One copy of every skill for every LLM tool | Clones your skills repo; links skills into each tool | Yes |
+| 16 | shared-skills | One copy of every skill for every LLM tool | Clones your skills repo; links skills into each tool; hourly `skills-sync.sh` job keeps them current | Yes |
 | 17 | cli-hub | Optional, macOS only: the CLI Hub app, one window to launch, update and see sessions of every AI CLI, so none run from the home folder | Clones its repo to `cli_hub.local_path`; prints the build commands (the build is run only after your yes); never sudo | Yes before the build |
 | 18 | tracker | Optional: one page with the progress of every project | Clones the tracker repo; a `Tracker checklist.json` in each project folder that lacks one (never overwritten); `tracker-data.json` at `tracker.output` | Yes before cloning |
 | 19 | learning | Optional tutor: short cards for things you do not know yet | `07 Learning/` with `profile.json` | Opt in |

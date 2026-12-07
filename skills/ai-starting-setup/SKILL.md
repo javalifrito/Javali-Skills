@@ -65,7 +65,7 @@ On Windows use `py` instead of `python3`. After step 2 the vault path is remembe
 | 13 | `sync-job`: vault and GitHub kept in step every 5 minutes | yes (asks first) |
 | 14 | `backup-job`: hourly Google Drive backup, 30 days of versions | yes (asks first) |
 | 15 | `health-check`: problems show up as a note in the Inbox | with step 14 |
-| 16 | `shared-skills`: one copy of every skill for every LLM tool | yes (asks first) |
+| 16 | `shared-skills`: one copy of every skill for every LLM tool, kept current by an hourly job | yes (asks first) |
 | 17 | `cli-hub`: optional, macOS only: the CLI Hub app, one window to launch and update every AI CLI (off by default; asks first; the Swift build is never run without a yes) | clone only; prints the build commands |
 | 18 | `tracker`: optional all-projects tracker: a `Tracker checklist.json` per project and one page showing every project's progress (off by default) | yes (only if the user opts in) |
 | 19 | `learning`: optional Learning on the Go tutor (off by default; asks first) | yes (only if the user opts in) |

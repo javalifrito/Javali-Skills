@@ -55,7 +55,7 @@ DEFAULTS: Dict = {
     "github": {"enabled": True, "user": "", "repo": "my-vault"},
     "backup": {"enabled": True, "provider": "google-drive",
                "folder": "Second-brain-backups/obsidian-vault", "drive_root": ""},
-    "jobs": {"label_prefix": "com.secondbrain", "sync_minutes": 5, "backup_minutes": 60,
+    "jobs": {"label_prefix": "com.secondbrain", "sync_minutes": 5, "backup_minutes": 60, "skills_sync_minutes": 60,
              "bin_dir": "~/bin", "log_dir": "", "app_wrapper": "auto"},
     "skills": {"enabled": True, "repo_url": "", "local_path": "~/Projects/skills"},
     "cli_hub": {"enabled": False, "repo_url": "", "local_path": "~/Projects/cli-hub"},  # optional Mac app
@@ -152,6 +152,8 @@ class Ctx:
             "github_repo": (gh.get("user") + "/" + gh.get("repo")) if gh.get("user") else "<your-user>/" + gh.get("repo", "my-vault"),
             "skills_repo": c["skills"].get("repo_url") or "<your skills repo>",
             "skills_path": c["skills"]["local_path"],
+            "skills_dir": str(self.p(c["skills"]["local_path"])),
+            "skills_sync_minutes": str(c["jobs"].get("skills_sync_minutes", 60)),
             "cli_hub_path": c["cli_hub"]["local_path"], "tracker_path": c["tracker"]["local_path"],
             "tracker_output": c["tracker"]["output"],
             "tracker_output_dir": str(self.p(c["tracker"]["output"]).parent),
@@ -796,13 +798,15 @@ def protected_mac_folder(ctx: Ctx) -> bool:
     return any(v.startswith(str(ctx.p(d))) for d in ("~/Documents", "~/Desktop", "~/Downloads", "~/Library/Mobile Documents"))
 
 
-def use_app(ctx: Ctx) -> bool:
+def use_app(ctx: Ctx, job: str = "") -> bool:
+    if job == "skills-sync":
+        return False  # the skills repo is not in a macOS-protected folder
     w = ctx.cfg["jobs"].get("app_wrapper", "auto")
     return ctx.os == "macos" and (w is True or (w == "auto" and protected_mac_folder(ctx)))
 
 
 def app_name(job: str) -> str:
-    return {"vault-sync": "VaultSync", "vault-backup": "VaultBackup"}[job]
+    return {"vault-sync": "VaultSync", "vault-backup": "VaultBackup", "skills-sync": "SkillsSync"}[job]
 
 
 def sched_status(ctx: Ctx, job: str) -> R:
@@ -811,7 +815,7 @@ def sched_status(ctx: Ctx, job: str) -> R:
         pl = ctx.p("~/Library/LaunchAgents/%s.plist" % label)
         if not pl.exists():
             return "missing", ["launchd job %s not installed" % label]
-        if use_app(ctx) and not ctx.p("~/Applications/%s.app" % app_name(job)).exists():
+        if use_app(ctx, job) and not ctx.p("~/Applications/%s.app" % app_name(job)).exists():
             return "missing", ["~/Applications/%s.app (lets the job read a protected folder)" % app_name(job)]
         return "ok", []
     if ctx.os == "linux":
@@ -822,7 +826,8 @@ def sched_status(ctx: Ctx, job: str) -> R:
 
 
 def minutes(ctx: Ctx, job: str) -> int:
-    return int(ctx.cfg["jobs"]["sync_minutes" if job == "vault-sync" else "backup_minutes"])
+    key = {"vault-sync": "sync_minutes", "skills-sync": "skills_sync_minutes"}.get(job, "backup_minutes")
+    return int(ctx.cfg["jobs"].get(key, DEFAULTS["jobs"][key]))
 
 
 def sched_apply(ctx: Ctx, job: str, dry: bool, log: List[str]) -> None:
@@ -830,7 +835,7 @@ def sched_apply(ctx: Ctx, job: str, dry: bool, log: List[str]) -> None:
     label, mins = job_label(ctx, job), minutes(ctx, job)
     if ctx.os == "macos":
         prog = str(script)
-        if use_app(ctx):
+        if use_app(ctx, job):
             app = ctx.p("~/Applications/%s.app" % app_name(job))
             prog = str(app / "Contents" / "MacOS" / "applet")
             if not app.exists():
@@ -841,7 +846,7 @@ def sched_apply(ctx: Ctx, job: str, dry: bool, log: List[str]) -> None:
         pl = ctx.p("~/Library/LaunchAgents/%s.plist" % label)
         if not pl.exists():
             t = (ASSETS / "automations" / "launchd.plist").read_text(encoding="utf-8")
-            args = "<string>%s</string>" % prog if use_app(ctx) else "<string>/bin/bash</string><string>%s</string>" % script
+            args = "<string>%s</string>" % prog if use_app(ctx, job) else "<string>/bin/bash</string><string>%s</string>" % script
             t = ctx.render(t).replace("{{label}}", label).replace("{{args}}", args).replace(
                 "{{seconds}}", str(mins * 60)).replace("{{log}}", str(ctx.log_dir / (job + ".log")))
             write_new(pl, t, dry, log)
@@ -851,7 +856,7 @@ def sched_apply(ctx: Ctx, job: str, dry: bool, log: List[str]) -> None:
     elif ctx.os == "linux":
         code, cur = run(["crontab", "-l"])
         if "# second-brain:" + job not in cur:
-            every = "*/%d * * * *" % mins if mins < 60 else "%d * * * *" % (7 if job == "vault-backup" else 0)
+            every = "*/%d * * * *" % mins if mins < 60 else "%d * * * *" % {"vault-backup": 7, "skills-sync": 15}.get(job, 0)
             line = "%s /bin/bash '%s' >/dev/null 2>&1 # second-brain:%s" % (every, script, job)
             log.append("crontab add: " + line)
             if not dry:
@@ -981,6 +986,14 @@ def s_skills(ctx: Ctx) -> R:
                     ["skills repo not at %s%s" % (lp, "" if s.get("repo_url") else " (set skills.repo_url: steps.md#shared-skills)")]))
     if not ctx.p("~/.agents/skills").exists():
         res.append(("missing", ["skills hub ~/.agents/skills (run tools/sync_skills.py)"]))
+    if (lp / "tools" / "sync_skills.py").exists():
+        res += [bin_status(ctx, ["skills-sync.sh"]), sched_status(ctx, "skills-sync")]
+        a = age_min(ctx.log_dir / "skills-sync-last.txt")
+        limit = 3 * minutes(ctx, "skills-sync")
+        if a is None:
+            res.append(("manual", ["no successful skills sync recorded yet (%s)" % (ctx.log_dir / "skills-sync-last.txt")]))
+        elif a > limit:
+            res.append(("differs", ["last skills sync %d min ago: read %s" % (a, ctx.log_dir / "skills-sync.log")]))
     return worst(res or [("ok", [])])
 
 
@@ -995,6 +1008,11 @@ def a_skills(ctx: Ctx, dry: bool, fix: bool, replace: bool, log: List[str]) -> N
         log.append("python3 %s%s" % (tool, " --dry-run" if dry else ""))
         code, out = run([sys.executable, str(tool)] + (["--dry-run"] if dry else []), lp, timeout=300)
         log.extend("  " + l for l in out.splitlines()[-15:])
+    if tool.exists() or s.get("repo_url"):
+        if not dry:
+            ctx.log_dir.mkdir(parents=True, exist_ok=True)
+        install_bin(ctx, ["skills-sync.sh"], dry, log)
+        sched_apply(ctx, "skills-sync", dry, log)
 
 
 def s_cli_hub(ctx: Ctx) -> R:

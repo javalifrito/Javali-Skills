@@ -228,6 +228,131 @@ class Commands(Base):
         self.assertIn("schtasks /Create", out)
 
 
+class SkillsSyncJob(Base):
+    """The hourly skills-sync job: installed with shared-skills, checked, logged, never destructive."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.repo = self.root / "skills"
+        (self.repo / "tools").mkdir(parents=True)
+        (self.repo / "tools" / "sync_skills.py").write_text("print('new demo')\n")
+        self.cfg = ["--set", "skills.local_path=" + str(self.repo)]
+
+    def init(self):
+        call("init", *self.v, "--set", "skills.local_path=" + str(self.root / "skills"), home=self.home)
+
+    def test_apply_schedules_hourly_cron(self):
+        rc, out = call("apply", *self.v, "shared-skills", "--dry-run", home=self.home)
+        self.assertIn("skills-sync", out)
+        self.assertIn("# second-brain:skills-sync", out)
+        self.assertEqual(bs.DEFAULTS["jobs"]["skills_sync_minutes"], 60)
+
+    def test_macos_plist_runs_hourly_without_app_wrapper(self):
+        self.vault = self.home / "Documents" / "Vault"
+        self.v = ["--vault", str(self.vault)]
+        self.init()
+        rc, out = call("apply", *self.v, "shared-skills", "--dry-run", home=self.home, osn="macos")
+        self.assertIn("com.secondbrain.skills-sync.plist", out)
+        self.assertNotIn("SkillsSync.app", out)
+
+    def test_script_renders_and_never_deletes(self):
+        ctx = bs.Ctx(self.vault, self.home, bs.merge(bs.DEFAULTS, {"skills": {"local_path": str(self.repo)}}), "linux")
+        text = ctx.render((bs.ASSETS / "automations" / "skills-sync.sh").read_text())
+        self.assertNotIn("{{", text)
+        self.assertIn("--ff-only", text)
+        self.assertIn("--no-fetch", text)
+        for bad in ("--adopt", "--yes", "rm -", "git reset", "git clean"):
+            self.assertNotIn(bad, text)
+
+    def _run_script(self, repo, logs):
+        ctx = bs.Ctx(self.vault, self.home, bs.merge(bs.DEFAULTS, {
+            "skills": {"local_path": str(repo)}, "jobs": {"log_dir": str(logs)}}), "linux")
+        sh = self.root / "skills-sync.sh"
+        sh.write_text(ctx.render((bs.ASSETS / "automations" / "skills-sync.sh").read_text()))
+        return subprocess.run(["sh", str(sh)], capture_output=True, text=True).returncode
+
+    def test_script_success_writes_last_and_log(self):
+        remote = self.root / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+        work = self.root / "work"
+        subprocess.run(["git", "clone", "-q", str(remote), str(work)], check=True, capture_output=True)
+        (work / "tools").mkdir()
+        (work / "tools" / "sync_skills.py").write_text("print('new demo')\n")
+        g = ["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-qm", "x"], check=True)
+        subprocess.run(g + ["push", "-q", "origin", "HEAD"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(work), "branch", "--set-upstream-to=origin/" +
+                        subprocess.run(["git", "-C", str(work), "branch", "--show-current"], capture_output=True, text=True).stdout.strip()],
+                       capture_output=True)
+        logs = self.root / "logs"
+        self.assertEqual(self._run_script(work, logs), 0)
+        self.assertTrue((logs / "skills-sync-last.txt").exists())
+        self.assertIn("new demo", (logs / "skills-sync.log").read_text())
+
+    def test_script_pull_failure_still_syncs_and_fails(self):
+        logs = self.root / "logs"
+        repo = self.root / "offline"
+        (repo / "tools").mkdir(parents=True)
+        (repo / "tools" / "sync_skills.py").write_text("import sys; print('args', sys.argv[1:])\n")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        self.assertEqual(self._run_script(repo, logs), 1)
+        log = (logs / "skills-sync.log").read_text()
+        self.assertIn("args ['--no-fetch']", log)
+        self.assertFalse((logs / "skills-sync-last.txt").exists())
+
+    def test_check_flags_stale_job(self):
+        rc, out = call("check", *self.v, home=self.home)
+        self.assertIn("shared-skills", out)
+        self.assertIn("skills-sync", out)
+
+
+class HealthCheckSkills(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        ctx = bs.Ctx(Path("/v"), Path("/h"), bs.merge(bs.DEFAULTS, {}), "linux")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        src = ctx.render((bs.ASSETS / "automations" / "health_check.py").read_text())
+        mod = self.dir / "hc_mod.py"
+        mod.write_text(src)
+        spec = importlib.util.spec_from_file_location("hc_mod", mod)
+        self.hc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.hc)
+        self.logs = self.dir / "logs"
+        self.logs.mkdir()
+        import datetime
+        self.now = datetime.datetime.now(datetime.timezone.utc)
+        self.fmt = lambda mins: (self.now - datetime.timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_silent_when_job_not_installed(self):
+        self.assertEqual(self.hc.skills_status(self.logs, self.now, 60), (None, []))
+
+    def test_fresh_ok_lists_new_skills_from_last_run_only(self):
+        (self.logs / "skills-sync-last.txt").write_text(self.fmt(10))
+        (self.logs / "skills-sync.log").write_text(
+            "2026-01-01T00:00:00Z run start\nnew old-one\n2026-01-01T01:00:00Z run start\nnew a\nnew b shelf=x\nremoved c\n")
+        self.assertEqual(self.hc.skills_status(self.logs, self.now, 60), (None, ["a", "b"]))
+
+    def test_stale_after_three_intervals(self):
+        (self.logs / "skills-sync.log").write_text("x run start\n")
+        (self.logs / "skills-sync-last.txt").write_text(self.fmt(179))
+        self.assertIsNone(self.hc.skills_status(self.logs, self.now, 60)[0])
+        (self.logs / "skills-sync-last.txt").write_text(self.fmt(181))
+        self.assertIn("last success", self.hc.skills_status(self.logs, self.now, 60)[0])
+
+    def test_check_reports_new_skills(self):
+        (self.logs / "skills-sync-last.txt").write_text(self.fmt(1))
+        (self.logs / "skills-sync.log").write_text("x run start\nnew a\nnew b\n")
+        (self.logs / "vault-sync-last.txt").write_text(self.fmt(1))
+        problems = self.hc.check(self.dir / "vault", self.logs, 0, self.now)
+        self.assertIn("new skills: a, b", problems)
+
+
 class PublicSafety(unittest.TestCase):
     """The skill lives in a public repo: no personal names, paths, emails or private repo names."""
     BANNED = re.compile(r"javali|juan|frias|/Users/|@gmail|Madrid|finance.bot|Hostinger|kdbx-name", re.I)
