@@ -445,6 +445,9 @@ class Delegations(Base):
         log = self.vault / "Projects/01 Second Brain/92 Status log"
         for f in ("00 Start here.md", "01 Board.md", "02 Log.md"):
             self.assertTrue((log / f).exists(), f)
+        scope = (self.vault / "Projects/01 Second Brain/94 Scope.md").read_text()
+        for h in ("summary:", "## Can do", "## Can't do", "## Hand off to"):
+            self.assertIn(h, scope)
         board = (log / "01 Board.md").read_text()
         self.assertIn("# Board · 01 Second Brain", board)
         self.assertNotIn("<project>", board)

@@ -1292,7 +1292,7 @@ STEPS = [
     Step("cli-hub", "Optional, macOS: CLI Hub app, one window to launch and update your AI CLIs", s_cli_hub, a_cli_hub),
     Step("tracker", "Optional: all-projects tracker (one page with the progress of every project)", s_tracker, a_tracker, ("config",)),
     Step("learning", "Optional: Learning on the Go tutor (explains what agents do, remembers what you know)", s_learning, a_learning, ("config",)),
-    Step("projects", "Projects with State block, 91 Findings and 92 Status log", s_projects, a_projects, ("config",)),
+    Step("projects", "Projects with State block, 91 Findings, 92 Status log and 94 Scope", s_projects, a_projects, ("config",)),
     Step("admin-project", "One admin project in your main LLM: second brain upkeep + skills (+ weekly audit)", s_admin, a_files(is_admin), ("config",)),
 ]
 BY_ID = {s.id: s for s in STEPS}
