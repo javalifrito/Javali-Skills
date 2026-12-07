@@ -4,8 +4,10 @@ One brain for every LLM (Claude, ChatGPT/Codex, Gemini/Antigravity, others) and 
 
 | Folder | What |
 |---|---|
-| `{{brain}}/` | Rules, profile, knowledge, resources. No project work. Start: `{{brain}}/00 Start here.md` |
-| `{{projects}}/` | All project work, one numbered folder per project. Start: `{{projects}}/00 Start here.md` |
+| `{{brain}}/` | Rules zone: LLM rules, resources, knowledge, inbox, bridge. No project work. Start: `{{brain}}/00 Start here.md` |
+| `{{human}}/` | Human zone: the owner's own words and facts (profile, owner-only lines). LLMs only append the owner's exact words in quotes or an owner-confirmed fact, with date and source, never paraphrase; their interpretation goes in a Projects or Knowledge note. Start: `{{human}}/00 Start here.md` |
+| `{{machine}}/` | Machine zone: LLM and script space (raw inbox, curated, logs, prompts, dashboards). Start: `{{machine}}/00 Start here.md` |
+| `{{projects}}/` | All project work, one numbered folder per project; a project's start note carries `type: personal | client | other` (clients under `{{projects}}/11 Clients/`). Start: `{{projects}}/00 Start here.md` |
 | `{{trash}}/` | Removed files, in dated folders. Nothing is deleted by hand |
 
 ## Before you start work

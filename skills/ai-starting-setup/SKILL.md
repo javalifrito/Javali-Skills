@@ -72,7 +72,7 @@ On Windows use `py` instead of `python3`. After step 2 the vault path is remembe
 | 20 | `projects`: first project folder with State block and Findings | yes |
 | 21 | `admin-project`: one "Brain & System Admin" project in the user's main LLM (Second Brain admin + Skills install/sync threads, weekly audit as a scheduled run) | writes the note; the user creates the project |
 
-3. Finish with `check`. Everything should read OK, OFF, or MANUAL with a reason the user accepted. Show the final table, then point to `99 Owner only/01 Personalization lines.md` for the chat apps.
+3. Finish with `check`. Everything should read OK, OFF, or MANUAL with a reason the user accepted. Show the final table, then point to `Human/99 Owner only/01 Personalization lines.md` for the chat apps.
 
 ## Repair mode
 Same flow. The user's existing files always win: `DIFFERS` is a question, never an automatic change. A job that reports a problem points to its log; read the end of the log and `guide <step>` before proposing a fix.

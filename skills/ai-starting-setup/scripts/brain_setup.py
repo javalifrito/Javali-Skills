@@ -45,6 +45,8 @@ DEFAULTS: Dict = {
     "owner_name": "Owner",
     "vault_path": "~/Documents/Obsidian Vault",
     "brain_folder": "My Brain",
+    "human_folder": "Human",
+    "machine_folder": "Machine",
     "projects_folder": "Projects",
     "trash_folder": "98 Trash",
     "first_project": "01 Second Brain",
@@ -143,6 +145,7 @@ class Ctx:
         gh = c["github"]
         return {
             "owner": c["owner_name"], "brain": c["brain_folder"], "projects": c["projects_folder"],
+            "human": c["human_folder"], "machine": c["machine_folder"],
             "trash": c["trash_folder"], "vault": str(self.vault), "log_dir": str(self.log_dir),
             "bin_dir": str(self.bin_dir), "inbox": c["brain_folder"] + "/05 Inbox",
             "bridge": c["brain_folder"] + "/06 Bridge",
@@ -163,6 +166,7 @@ class Ctx:
             "org_custom": c["organization"].get("custom") or "(none: the default rules below apply)",
             "admin_name": c["admin_project"]["name"],
             "delegations": self.delegations_block(), "delegation_menu": self.delegation_menu(),
+            "skill": str(SKILL),
             "setup": '"%s" "%s" --vault "%s"' % (sys.executable or "python3", SKILL / "scripts" / "brain_setup.py", self.vault),
         }
 
@@ -200,6 +204,7 @@ class Ctx:
         if not self.numbered:
             rel = old_name(rel)
         return (rel.replace("__BRAIN__", self.cfg["brain_folder"]).replace("__PROJECTS__", self.cfg["projects_folder"])
+                .replace("__HUMAN__", self.cfg["human_folder"]).replace("__MACHINE__", self.cfg["machine_folder"])
                 .replace("__TRASH__", self.cfg["trash_folder"]))
 
 
@@ -269,10 +274,14 @@ def templates(sub: str) -> List[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file() and p.name != ".gitkeep")
 
 
-def legacy_pairs() -> List[Tuple[str, str]]:
-    """(old, new) template paths from assets/layout/*.json: names older versions of this skill used."""
+def legacy_pairs(zones: bool = False) -> List[Tuple[str, str]]:
+    """(old, new) template paths from assets/layout/*.json: names older versions of this skill used.
+    zones=False: the numbering maps (rendering with numbering off); zones=True: the zones map only
+    (old vaults kept Profile, Owner only and Machine inside the brain folder)."""
     out: List[Tuple[str, str]] = []
     for f in sorted((ASSETS / "layout").glob("*.json")):
+        if f.name.startswith("zones-") != zones:
+            continue
         out += [(o, n) for o, n in json.loads(f.read_text(encoding="utf-8")).get("renames", [])]
     return out
 
@@ -293,9 +302,9 @@ def classic_names() -> List[Tuple[str, str]]:
     return sorted(pairs, key=lambda p: -len(p[1]))
 
 
-def old_name(rel: str) -> str:
+def old_name(rel: str, zones: bool = False) -> str:
     """Undo every rename in the layout maps (a folder and a file inside it may both have been renamed)."""
-    pairs = legacy_pairs()
+    pairs = legacy_pairs(zones)
     for _ in range(len(pairs) + 1):
         for old, new in pairs:
             if rel == new or rel.startswith(new + "/"):
@@ -319,6 +328,28 @@ def legacy_file(src: Path, ctx: Ctx) -> Optional[Path]:
     return cand if cand.exists() else None
 
 
+def zones_legacy_file(src: Path, ctx: Ctx) -> Optional[Path]:
+    """The user's file in the pre-zones layout (Profile, Owner only, Machine inside the brain folder), if present."""
+    try:
+        rel = src.relative_to(ASSETS / "vault").as_posix()
+    except ValueError:
+        return None
+    old = old_name(rel, zones=True)
+    if old == rel:
+        return None
+    for variant in ((old_name(old) if ctx.numbered else old), old):
+        cand = ctx.vault / ctx.render_path(variant)
+        if cand.exists():
+            return cand
+    return None
+
+
+def zones_hint(ctx: Ctx) -> str:
+    return 'python3 "%s" --vault "%s" --brain "%s" --human "%s" --machine "%s" --map "%s"' % (
+        SKILL / "scripts" / "rename_layout.py", ctx.vault, ctx.cfg["brain_folder"], ctx.cfg["human_folder"],
+        ctx.cfg["machine_folder"], ASSETS / "layout" / "zones-v1.json")
+
+
 def rename_hint(ctx: Ctx) -> str:
     return 'python3 "%s" --vault "%s" --brain "%s" --map "%s"' % (
         SKILL / "scripts" / "rename_layout.py", ctx.vault, ctx.cfg["brain_folder"], ASSETS / "layout" / "numbering-v1.json")
@@ -331,6 +362,10 @@ def file_status(src: Path, dst: Path, ctx: Ctx) -> R:
         if old is not None:
             return "differs", ["%s has an old name (new: %s); rename every old name at once, dry run first: %s" % (
                 old.relative_to(ctx.vault), dst.name, rename_hint(ctx))]
+        zold = zones_legacy_file(src, ctx)
+        if zold is not None:
+            return "differs", ["%s is in the old layout (new: %s); move Profile, Owner only, Machine and Dashboards out of the "
+                               "brain folder in one go, dry run first: %s" % (zold.relative_to(ctx.vault), dst.relative_to(ctx.vault), zones_hint(ctx))]
         return "missing", [str(dst.relative_to(ctx.vault)) if ctx.vault in dst.parents else str(dst)]
     if src.suffix != ".md":
         return "ok", []
@@ -343,7 +378,7 @@ def file_status(src: Path, dst: Path, ctx: Ctx) -> R:
 
 
 def worst(results: List[R]) -> R:
-    order = ["blocked", "differs", "missing", "manual", "ok"]
+    order = ["blocked", "differs", "missing", "warn", "manual", "ok"]
     det: List[str] = []
     st = "ok"
     for s, d in results:
@@ -431,7 +466,7 @@ def is_org(rel: str) -> bool:
 
 
 def is_admin(rel: str) -> bool:
-    return rel.endswith("/99 Owner only/02 Admin project.md")
+    return rel == "__HUMAN__/99 Owner only/02 Admin project.md"
 
 
 def is_rules(rel: str) -> bool:
@@ -1197,6 +1232,25 @@ def trash_due(ctx: Ctx) -> List[Tuple[str, str]]:
     return out
 
 
+def root_allowlist(ctx: Ctx) -> set:
+    c = ctx.cfg
+    return {"00 Start here.md", c["trash_folder"], c["brain_folder"], c["human_folder"], c["machine_folder"], c["projects_folder"],
+            "AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}  # repo rule files at the root are allowed
+
+
+def s_root_guard(ctx: Ctx) -> R:
+    """Zero-token: the vault root holds only the zones, the trash and 00 Start here.md (hidden entries ignored)."""
+    if not ctx.vault.is_dir():
+        return "ok", []
+    allowed = root_allowlist(ctx)
+    extra = sorted(p.name for p in ctx.vault.iterdir() if not p.name.startswith(".") and p.name not in allowed)
+    if extra:
+        return "warn", ["not allowed at the vault root: %s. Move each into a zone (%s, %s, %s, %s) or %s." % (
+            ", ".join(extra), ctx.cfg["brain_folder"], ctx.cfg["human_folder"], ctx.cfg["machine_folder"],
+            ctx.cfg["projects_folder"], ctx.cfg["trash_folder"])]
+    return "ok", []
+
+
 def s_trash(ctx: Ctx) -> R:
     if not (ctx.vault / ctx.cfg["trash_folder"]).exists():
         return "missing", [ctx.cfg["trash_folder"]]
@@ -1227,6 +1281,7 @@ STEPS = [
     Step("knowledge", "Templates, logs, lessons, playbooks", s_files(is_knowledge), a_files(is_knowledge), ("config",)),
     Step("handoffs", "How LLMs hand work to each other: handoff page, Requests, Change log, Findings (swappable)", s_files(is_handoffs), a_files(is_handoffs), ("config",)),
     Step("trash", "Dated trash folder and purge check", s_trash, a_trash, ("config",)),
+    Step("root-guard", "Vault root holds only the zones, 00 Start here.md and the trash (warns, never moves)", s_root_guard, None, ("config",)),
     Step("llm-wiring", "Each LLM tool loads the vault rules", s_wiring, a_wiring, ("config",)),
     Step("git-local", "Vault is a git repo with secret scan", s_git_local, a_git_local, ("config",)),
     Step("github", "Private GitHub copy + gitleaks", s_github, a_github, ("git-local",)),
@@ -1345,7 +1400,7 @@ def main(argv: Optional[List[str]] = None, home: Optional[Path] = None, osn: Opt
         return 0
 
     if a.command == "guide":
-        ids = a.steps or [r["id"] for r in check_all(ctx) if r["status"] in ("missing", "differs", "manual", "blocked")][:1]
+        ids = a.steps or [r["id"] for r in check_all(ctx) if r["status"] in ("missing", "differs", "warn", "manual", "blocked")][:1]
         for i in ids:
             print(guide_text(i, bool(cfg.get("explain", True)), ctx) or "No guide for '%s'." % i)
         return 0

@@ -3,7 +3,7 @@
 
 Fetches YouTube channel feeds, news feeds (RSS or Atom) and daily email digest
 files, and writes one Markdown note per new item into
-``<vault>/Javali's Brain/07 Machine/01 inbox_raw/<source>/``. AI triage runs
+``<vault>/Machine/01 inbox_raw/<source>/``. AI triage runs
 later and only moves picks to ``02 curated/``; this script never judges.
 
 Rules (vault plan "09 Obsidian as backend plan" section 3):
@@ -31,7 +31,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-MACHINE = Path("Javali's Brain") / "07 Machine"
+MACHINE = Path("Machine")
 RAW, CURATED, STATE, LOGS = "01 inbox_raw", "02 curated", "03 state", "04 logs"
 SOURCES = ("youtube", "news", "email")
 YT_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id={}"

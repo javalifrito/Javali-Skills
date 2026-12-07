@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -66,9 +67,13 @@ class FreshSetup(Base):
                     "06 Bridge/03 Change log.md", "04 Knowledge/06 Playbooks/01 Restore from backup.md"]:
             self.assertTrue((brain / rel).exists(), rel)
         self.assertFalse((brain / "01 LLM Rules/09 Google rules.md").exists())  # gemini not chosen
-        for rel in ["01 LLM Rules/10 Organization rules.md", "06 Bridge/01 LLM handoff.md", "99 Owner only/02 Admin project.md"]:
+        for rel in ["01 LLM Rules/10 Organization rules.md", "06 Bridge/01 LLM handoff.md"]:
             self.assertTrue((brain / rel).exists(), rel)
-        self.assertIn("Brain & System Admin", (brain / "99 Owner only/02 Admin project.md").read_text())
+        for rel in ["Human/01 Profile/01 Me and setup.md", "Human/99 Owner only/02 Admin project.md", "Machine/00 Start here.md"]:
+            self.assertTrue((self.vault / rel).exists(), rel)
+        self.assertFalse((brain / "99 Owner only").exists())
+        self.assertFalse((brain / "03 Profile").exists())
+        self.assertIn("Brain & System Admin", (self.vault / "Human/99 Owner only/02 Admin project.md").read_text())
         self.assertTrue((self.vault / "Projects/01 Second Brain/91 Findings.md").exists())
         self.assertTrue((self.vault / ".githooks/pre-commit").exists())
         self.assertIn("second-brain:start", (self.home / ".claude/CLAUDE.md").read_text())
@@ -95,6 +100,39 @@ class FreshSetup(Base):
         rc, out = call("apply", *self.v, "--dry-run", home=self.home)
         self.assertIn("would create", out)
         self.assertEqual(before, sorted(p for p in self.root.rglob("*")))
+
+
+class RootGuard(Base):
+    def test_root_guard_warns_on_strays_and_ignores_hidden(self):
+        self.init()
+        call("apply", *self.v, home=self.home)
+        self.assertEqual(self.status()["root-guard"]["status"], "ok")
+        (self.vault / "Random folder").mkdir()
+        (self.vault / "notes.md").write_text("x")
+        (self.vault / ".hidden").mkdir()
+        st = self.status()["root-guard"]
+        self.assertEqual(st["status"], "warn")
+        text = " ".join(st["details"])
+        self.assertIn("Random folder", text)
+        self.assertIn("notes.md", text)
+        self.assertNotIn(".hidden", text)
+        self.assertNotIn("Machine,", text.split("Move")[0])  # zones are never flagged
+
+    def test_old_layout_is_detected_and_migrated(self):
+        self.init()
+        call("apply", *self.v, home=self.home)
+        brain = self.vault / "Alex's Brain"
+        (brain / "03 Profile").mkdir()
+        (self.vault / "Human/01 Profile/01 Me and setup.md").rename(brain / "03 Profile/01 Me and setup.md")
+        st = self.status()["folders"]
+        self.assertEqual(st["status"], "differs")
+        self.assertIn("old layout", " ".join(st["details"]))
+        mp = Path(__file__).resolve().parents[2] / "assets/layout/zones-v1.json"
+        rl = Path(__file__).resolve().parents[1] / "rename_layout.py"
+        subprocess.run([sys.executable, str(rl), "--vault", str(self.vault), "--brain", "Alex's Brain",
+                        "--human", "Human", "--machine", "Machine", "--map", str(mp), "--apply"],
+                       capture_output=True, text=True)
+        self.assertTrue((self.vault / "Human/01 Profile/01 Me and setup.md").exists())
 
 
 class Repair(Base):
