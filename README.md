@@ -1,5 +1,7 @@
 # javali-skills
 
+**Looking for a skill? Read [SKILLS-INDEX.md](SKILLS-INDEX.md) first.**
+
 Skills by [@javalifrito](https://github.com/javalifrito) for every LLM (Claude, Codex, Antigravity/Gemini, Hermes). Agent Skills format, one folder per skill in `skills/`, single-subject packs in `packs/`. **Start with [CATALOG.md](CATALOG.md).**
 
 ## Install

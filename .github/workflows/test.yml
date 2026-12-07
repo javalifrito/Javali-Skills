@@ -25,5 +25,7 @@ jobs:
             [ -d "$d" ] || continue
             python -m unittest discover -s "$d" -t "$d" -p "test_*.py"
           done
+      - name: Skills index is current
+        run: python tools/skill_library.py check
       - name: Dry build (no upload)
         run: python tools/build_release.py --out dist --version dry-run

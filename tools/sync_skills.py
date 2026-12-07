@@ -99,10 +99,15 @@ def skills_in(folder: Path) -> Dict[str, Path]:
     return found
 
 
-def collect(cfg: dict, vendor: Path, fetch: bool, dry: bool, log: List[str]) -> Dict[str, Path]:
-    """Map skill name -> real folder. Fails on duplicate names."""
+def collect(cfg: dict, vendor: Path, fetch: bool, dry: bool, log: List[str],
+            origin: Optional[Dict[str, str]] = None) -> Dict[str, Path]:
+    """Map skill name -> real folder. Fails on duplicate names.
+
+    If origin is given it is filled with skill name -> source label.
+    """
     skills = {}  # type: Dict[str, Path]
-    origin = {}  # type: Dict[str, str]
+    if origin is None:
+        origin = {}
 
     def add(found: Dict[str, Path], label: str) -> None:
         for name, path in found.items():
@@ -193,6 +198,17 @@ def write_trash_readme(trash: Path) -> None:
             "Purge after {} with the owner's OK.\n".format(purge.isoformat()))
 
 
+def index_step(hub: Path, home: Path) -> List[str]:
+    """Refresh the hub's skills index and report new skills. Never fails the sync."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import skill_library
+        return skill_library.hub_step(hub, home / ".agents" / ".skills-seen.json",
+                                      REPO / "SKILLS-INDEX.md")
+    except Exception as e:  # noqa: BLE001 - the index must never break the sync
+        return ["index-skip {}".format(e)]
+
+
 def run(argv: Optional[List[str]] = None, home: Optional[Path] = None,
         config: Optional[Path] = None) -> Tuple[int, List[str]]:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -229,6 +245,7 @@ def run(argv: Optional[List[str]] = None, home: Optional[Path] = None,
 
     if not args.dry_run:
         write_trash_readme(trash)
+        log.extend(index_step(hub, home))
     return len(skills), log
 
 

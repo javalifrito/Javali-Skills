@@ -3,7 +3,7 @@
 
 Run by the hourly backup launcher after each backup:
   health_check.py --backup-rc <exit code of vault_backup.py>
-Checks: GitHub sync pushed recently, sync not blocked by the secret scan,
+Checks: shared skills synced recently (lists new skills), GitHub sync pushed recently, sync not blocked by the secret scan,
 backup exit code 0, no unresolved SYNC CONFLICT note.
 Problem -> writes `{{brain}}/05 Inbox/HEALTH ALERT.md` (overwrites).
 All clear and an old alert exists -> moves it to `{{trash}}/<date>/` (trash, not delete).
@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 PUSH_MAX_MIN = 30
+SKILLS_MIN = {{skills_sync_minutes}}
 ALERT_REL = "{{inbox}}/HEALTH ALERT.md"
 CONFLICT_REL = "{{inbox}}/SYNC CONFLICT.md"
 
@@ -41,6 +42,22 @@ def sync_blocked(log):
     return bool(lines) and any(k in lines[-1] for k in ("commit blocked", "failed", "no push"))
 
 
+def skills_status(logs, now, interval_min):
+    """(problem or None, [new skill names from the last run]). Silent when the skills job was never installed."""
+    log = logs / "skills-sync.log"
+    if not log.exists():
+        return None, []
+    lines = log.read_text(encoding="utf-8", errors="ignore").splitlines()
+    start = max([i for i, l in enumerate(lines) if l.endswith(" run start")] or [0])
+    new = [l[4:].split()[0] for l in lines[start:] if l.startswith("new ") and l[4:].split()]
+    age = last_push_age_min(logs / "skills-sync-last.txt", now)
+    if age is None:
+        return "Skills sync: no successful run recorded ({{log_dir}}/skills-sync.log). Run: python3 {{skills_dir}}/tools/sync_skills.py", new
+    if age > 3 * interval_min:
+        return "Skills sync: last success %d min ago (limit %d). Run: git -C {{skills_dir}} pull; python3 {{skills_dir}}/tools/sync_skills.py" % (age, 3 * interval_min), new
+    return None, new
+
+
 def conflict_open(vault):
     p = vault / CONFLICT_REL
     if not p.exists():
@@ -60,6 +77,11 @@ def check(vault, logs, backup_rc, now):
         problems.append("GitHub sync stopped at its last run (secret scan block or git error): read the end of {{log_dir}}/vault-sync.log.")
     if backup_rc not in (None, 0):
         problems.append("Drive backup exited with code %s. See {{log_dir}}/vault-backup.log." % backup_rc)
+    sk, new = skills_status(logs, now, SKILLS_MIN)
+    if sk:
+        problems.append(sk)
+    if new:
+        problems.append("new skills: " + ", ".join(new))
     if conflict_open(vault):
         problems.append("Unresolved sync conflict: read `%s`, merge, then add a line starting 'Resolved'." % CONFLICT_REL)
     return problems

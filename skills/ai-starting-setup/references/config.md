@@ -22,7 +22,7 @@ Nested keys use dots (`github.user=alex`). Lists use commas (`llms=claude-code,c
 | `backup.folder` | `Second-brain-backups/obsidian-vault` | Folder inside My Drive |
 | `backup.drive_root` | empty (found automatically) | Path of "My Drive" if it is somewhere unusual, or any synced folder on Linux |
 | `jobs.label_prefix` | `com.secondbrain` | Name prefix of the scheduled jobs |
-| `jobs.sync_minutes`, `jobs.backup_minutes` | `5`, `60` | How often the jobs run |
+| `jobs.sync_minutes`, `jobs.backup_minutes`, `jobs.skills_sync_minutes` | `5`, `60`, `60` | How often the jobs run (the skills job is installed by `shared-skills`) |
 | `jobs.bin_dir` | `~/bin` | Where the job scripts are installed |
 | `jobs.log_dir` | macOS `~/Library/Logs`, Linux `~/.local/state/second-brain`, Windows `~/AppData/Local/second-brain/logs` | Job logs |
 | `jobs.app_wrapper` | `auto` | macOS: wrap jobs in a tiny app when the vault is in a protected folder (`true`, `false`, `auto`) |

@@ -30,6 +30,8 @@ Restart the LLM tool afterwards so it rescans its skills.
 - **Add a third-party skill:** audit it with `skill-security-audit`, add a `sources` entry (repo, full commit SHA as `ref`, `path` to the skill or to a folder of skills), add a CATALOG row, run the script.
 - **Update one:** audit the new commit, change its `ref`, run the script.
 - **Add our own skill:** put it in `skills/<name>/`, run the script.
+- **Every new skill (ours or third-party):** run `python3 tools/skill_library.py build`, then fill `for` and `not_for` (max ~15 words each, name the nearest wrong use) and the shelf in `skill-library.json`, run `build` again and commit `SKILLS-INDEX.md` too. CI runs `check` and fails on a stale index, an `unsorted` shelf or a `TODO`.
+- **New-skill alerts:** after each sync the script copies the index to the hub as `00-SKILLS-INDEX.md` (the first file any LLM reads there) and prints `new <name>` / `removed <name>` against `~/.agents/.skills-seen.json`. A tool reading the hub on the next sync sees the new skill; no per-tool install.
 - **Remove one:** delete its entry or folder, run the script; it removes only the links it made.
 
 Rules the script keeps: it never deletes a real folder (only `--adopt` moves one to the dated trash, with a README naming the purge date); it fails if two sources ship a skill with the same name; it only creates links for tools that are installed.
@@ -43,9 +45,9 @@ Rules the script keeps: it never deletes a real folder (only `--adopt` moves one
 
 ## Start rule (every LLM, every new tool)
 
-At the first session of a day (or when the owner installs a new LLM tool):
+The `skills-sync` job (installed by the ai-starting-setup `shared-skills` step) pulls the repo and runs `sync_skills.py` hourly, so every tool stays in sync with zero tokens. An LLM only reads `~/.agents/skills/00-SKILLS-INDEX.md` when choosing a skill, and runs the sync by hand only if the health check says it is stale. When the owner installs a new LLM tool:
 
-1. `git -C ~/Projects/javali-skills pull` then `python3 ~/Projects/javali-skills/tools/sync_skills.py`. Your tool now has every shared skill.
+1. `git -C <skills-repo> pull` then `python3 <skills-repo>/tools/sync_skills.py`. Your tool now has every shared skill.
 2. Read the `local` lines it prints: skills installed only in some tool. For each one, review it (below) and either share it or trash it.
 3. Adding a new tool: add its skills folder to `targets` in `shared-skills.json` (or read the hub directly), run the script, record it in the vault `_Adapter template`.
 
