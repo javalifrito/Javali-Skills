@@ -30,6 +30,8 @@ Restart the LLM tool afterwards so it rescans its skills.
 - **Add a third-party skill:** audit it with `skill-security-audit`, add a `sources` entry (repo, full commit SHA as `ref`, `path` to the skill or to a folder of skills), add a CATALOG row, run the script.
 - **Update one:** audit the new commit, change its `ref`, run the script.
 - **Add our own skill:** put it in `skills/<name>/`, run the script.
+- **Every new skill (ours or third-party):** run `python3 tools/skill_library.py build`, then fill `for` and `not_for` (max ~15 words each, name the nearest wrong use) and the shelf in `skill-library.json`, run `build` again and commit `SKILLS-INDEX.md` too. CI runs `check` and fails on a stale index, an `unsorted` shelf or a `TODO`.
+- **New-skill alerts:** after each sync the script copies the index to the hub as `00-SKILLS-INDEX.md` (the first file any LLM reads there) and prints `new <name>` / `removed <name>` against `~/.agents/.skills-seen.json`. A tool reading the hub on the next sync sees the new skill; no per-tool install.
 - **Remove one:** delete its entry or folder, run the script; it removes only the links it made.
 
 Rules the script keeps: it never deletes a real folder (only `--adopt` moves one to the dated trash, with a README naming the purge date); it fails if two sources ship a skill with the same name; it only creates links for tools that are installed.

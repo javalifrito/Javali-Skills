@@ -1,0 +1,217 @@
+{
+  "_doc": "Hand-edited data for tools/skill_library.py, which generates SKILLS-INDEX.md. One entry per skill: shelf, for, not_for (max ~15 words each), added date. source_defaults gives the shelf for new skills from a shared-skills.json source. See SHARING.md.",
+  "new_days": 14,
+  "shelves": [
+    {
+      "id": "safety",
+      "title": "Safety and skill management",
+      "about": "Audit, review, write and improve skills before and after they are installed."
+    },
+    {
+      "id": "brain",
+      "title": "Second brain and Obsidian",
+      "about": "Obsidian vaults, notes, bases, canvases and the multi-LLM second brain."
+    },
+    {
+      "id": "engineering",
+      "title": "Software engineering",
+      "about": "Plan, build, test, debug, review and ship code."
+    },
+    {
+      "id": "design",
+      "title": "Design and UI",
+      "about": "Frontend design, critique, polish and UI animation."
+    },
+    {
+      "id": "habits",
+      "title": "Work habits and learning",
+      "about": "How you work and learn alongside the LLM."
+    },
+    {
+      "id": "devices",
+      "title": "Mac and devices",
+      "about": "Controlling the owner's computer and devices."
+    }
+  ],
+  "source_defaults": {
+    "superpowers": "engineering",
+    "impeccable": "design",
+    "task-observer": "safety",
+    "obsidian-markdown": "brain",
+    "obsidian-bases": "brain",
+    "json-canvas": "brain",
+    "obsidian-cli": "brain",
+    "vercel-composition-patterns": "engineering",
+    "vercel-react-view-transitions": "design"
+  },
+  "skills": {
+    "ai-starting-setup": {
+      "shelf": "brain",
+      "for": "Set up, check or repair a multi-LLM Obsidian second brain.",
+      "not_for": "Writing single notes; use obsidian-markdown.",
+      "added": "2026-12-07"
+    },
+    "brainstorming": {
+      "shelf": "engineering",
+      "for": "Explore intent and design before any new feature or creative work.",
+      "not_for": "Writing the plan; use writing-plans.",
+      "added": "2026-12-07"
+    },
+    "diagnosing-superpowers": {
+      "shelf": "engineering",
+      "for": "Find out why a superpowers session went wrong, slow or costly.",
+      "not_for": "Debugging your own code; use systematic-debugging.",
+      "added": "2026-12-07"
+    },
+    "dispatching-parallel-agents": {
+      "shelf": "engineering",
+      "for": "Split 2+ independent tasks across parallel agents.",
+      "not_for": "Tasks that share state or depend on each other.",
+      "added": "2026-12-07"
+    },
+    "executing-plans": {
+      "shelf": "engineering",
+      "for": "Carry out a written plan yourself in the current session.",
+      "not_for": "Plans with independent tasks; use subagent-driven-development.",
+      "added": "2026-12-07"
+    },
+    "finishing-a-development-branch": {
+      "shelf": "engineering",
+      "for": "Decide how to merge, PR or discard finished work.",
+      "not_for": "Starting work; use using-git-worktrees.",
+      "added": "2026-12-07"
+    },
+    "impeccable": {
+      "shelf": "design",
+      "for": "Design, critique, audit, polish or animate any frontend or design system.",
+      "not_for": "React code architecture; use vercel-composition-patterns.",
+      "added": "2026-12-07"
+    },
+    "json-canvas": {
+      "shelf": "brain",
+      "for": "Create and edit .canvas files with nodes, edges and groups.",
+      "not_for": "Database-style views; use obsidian-bases.",
+      "added": "2026-12-07"
+    },
+    "learning-on-the-go": {
+      "shelf": "habits",
+      "for": "Explain new concepts in short cards and quiz, when learning mode is on.",
+      "not_for": "Doing the task itself; it only teaches along the way.",
+      "added": "2026-12-07"
+    },
+    "mac-control": {
+      "shelf": "devices",
+      "for": "Sleep, dim, screen off, Wi-Fi, Bluetooth or keep-awake on the Mac via one command.",
+      "not_for": "Clicking apps or non-Mac devices; use computer use.",
+      "added": "2026-12-07"
+    },
+    "obsidian-bases": {
+      "shelf": "brain",
+      "for": "Create and edit Obsidian Bases (.base files): views, filters, formulas.",
+      "not_for": "Plain notes; use obsidian-markdown.",
+      "added": "2026-12-07"
+    },
+    "obsidian-cli": {
+      "shelf": "brain",
+      "for": "Read, search and manage a vault from the Obsidian CLI; debug plugins.",
+      "not_for": "Writing note syntax; use obsidian-markdown.",
+      "added": "2026-12-07"
+    },
+    "obsidian-markdown": {
+      "shelf": "brain",
+      "for": "Write Obsidian Markdown: wikilinks, embeds, callouts, properties.",
+      "not_for": "Bases or canvases; use obsidian-bases or json-canvas.",
+      "added": "2026-12-07"
+    },
+    "receiving-code-review": {
+      "shelf": "engineering",
+      "for": "Evaluate review feedback with rigor before implementing it.",
+      "not_for": "Asking for a review; use requesting-code-review.",
+      "added": "2026-12-07"
+    },
+    "requesting-code-review": {
+      "shelf": "engineering",
+      "for": "Ask for review after finishing a task or before merging.",
+      "not_for": "Handling feedback you received; use receiving-code-review.",
+      "added": "2026-12-07"
+    },
+    "skill-reviewer": {
+      "shelf": "safety",
+      "for": "Review, inventory and share skills; audit third-party skills before install.",
+      "not_for": "The deep security scan itself; use skill-security-audit.",
+      "added": "2026-12-07"
+    },
+    "skill-security-audit": {
+      "shelf": "safety",
+      "for": "Security-audit any skill, plugin, MCP server or hook before installing or enabling it.",
+      "not_for": "Reviewing skill quality or sharing a skill; use skill-reviewer.",
+      "added": "2026-12-07"
+    },
+    "subagent-driven-development": {
+      "shelf": "engineering",
+      "for": "Run a plan's independent tasks through subagents in this session.",
+      "not_for": "A single sequential plan; use executing-plans.",
+      "added": "2026-12-07"
+    },
+    "systematic-debugging": {
+      "shelf": "engineering",
+      "for": "Find the root cause of any bug or failing test before fixing.",
+      "not_for": "Writing new features; use test-driven-development.",
+      "added": "2026-12-07"
+    },
+    "task-observer": {
+      "shelf": "safety",
+      "for": "Log corrections and repeated work, then stage skill updates for approval.",
+      "not_for": "Writing a new skill from scratch; use writing-skills.",
+      "added": "2026-12-07"
+    },
+    "test-driven-development": {
+      "shelf": "engineering",
+      "for": "Write the failing test first when building a feature or bugfix.",
+      "not_for": "Diagnosing an existing bug; use systematic-debugging.",
+      "added": "2026-12-07"
+    },
+    "using-git-worktrees": {
+      "shelf": "engineering",
+      "for": "Get an isolated workspace before feature work or plan execution.",
+      "not_for": "Merging or closing a branch; use finishing-a-development-branch.",
+      "added": "2026-12-07"
+    },
+    "using-superpowers": {
+      "shelf": "safety",
+      "for": "Start of a session: learn how to find and invoke skills.",
+      "not_for": "Doing the actual task; pick the task skill instead.",
+      "added": "2026-12-07"
+    },
+    "vercel-composition-patterns": {
+      "shelf": "engineering",
+      "for": "React composition: compound components, flexible APIs, fewer boolean props.",
+      "not_for": "Visual design or animation; use impeccable.",
+      "added": "2026-12-07"
+    },
+    "vercel-react-view-transitions": {
+      "shelf": "design",
+      "for": "Add React View Transition animations and page or shared-element transitions.",
+      "not_for": "General UI polish; use impeccable.",
+      "added": "2026-12-07"
+    },
+    "verification-before-completion": {
+      "shelf": "engineering",
+      "for": "Run checks and show evidence before claiming work is done.",
+      "not_for": "Reviewing someone's code; use requesting-code-review.",
+      "added": "2026-12-07"
+    },
+    "writing-plans": {
+      "shelf": "engineering",
+      "for": "Turn a spec into a step-by-step implementation plan.",
+      "not_for": "Open-ended ideation; use brainstorming.",
+      "added": "2026-12-07"
+    },
+    "writing-skills": {
+      "shelf": "safety",
+      "for": "Create or edit a skill and check it works before deployment.",
+      "not_for": "Reviewing someone else's skill; use skill-reviewer.",
+      "added": "2026-12-07"
+    }
+  }
+}
