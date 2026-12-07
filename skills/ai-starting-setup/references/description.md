@@ -39,7 +39,7 @@ You use several AI tools (Claude, ChatGPT/Codex, Gemini/Antigravity, others). Ea
 | 17 | cli-hub | Optional, macOS only: the CLI Hub app, one window to launch, update and see sessions of every AI CLI, so none run from the home folder | Clones its repo to `cli_hub.local_path`; prints the build commands (the build is run only after your yes); never sudo | Yes before the build |
 | 18 | tracker | Optional: one page with the progress of every project | Clones the tracker repo; a `Tracker checklist.json` in each project folder that lacks one (never overwritten); `tracker-data.json` at `tracker.output` | Yes before cloning |
 | 19 | learning | Optional tutor: short cards for things you do not know yet | `07 Learning/` with `profile.json` | Opt in |
-| 20 | projects | Every project gets the same frame | `Projects/NN <name>/00 Start here.md` with a State block, `91 Findings.md`, `92 Status log/` (task board with owner 💬 column + history log) | — |
+| 20 | projects | Every project gets the same frame | `Projects/NN <name>/00 Start here.md` with a State block, `91 Findings.md`, `92 Status log/` (task board with owner 💬 column + history log), `94 Scope.md` (can do / can't do / hand off to) | — |
 | 21 | admin-project | One admin project in your main LLM | `Human/99 Owner only/02 Admin project.md`: project instructions, starter prompts for **Second Brain admin** and **Skills install and sync**, and a **weekly audit** as a scheduled run, per tool (Claude, Codex, Antigravity, ChatGPT/Gemini) | Creating the project |
 | 22 | root-guard | Warns when something unexpected sits at the vault root | Nothing (read-only) | Moving strays |
 
