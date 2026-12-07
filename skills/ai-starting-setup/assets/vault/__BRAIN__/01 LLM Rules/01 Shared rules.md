@@ -29,6 +29,7 @@ Read this first, then your tool's rules file, then the project's `00 Start here.
 - Bullets: what happened, what's next, what the owner must do. Long results go to a file, not the chat.
 - When the owner must do something by hand, write a beginner tutorial: one action per step, which app, exactly what to type or click (in a copy box, see Copy and click), what they should see, and why.
 - Never ask the owner to paste a secret in chat.
+- A project needs a key: read `02 Resources/07 Password manager map.md`, give the owner its full entry template (group, title, URL, notes, `---` for what does not apply), and after the owner confirms, add the names to the map.
 
 ## Copy and click
 Applies to every LLM, every surface, every message, note and report.
