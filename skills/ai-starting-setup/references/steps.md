@@ -381,6 +381,8 @@ Modes: `off`, `explain` (cards for new things), `teach` (cards plus quick checks
 ## projects
 ### Why
 Every project gets the same small frame: a State block at the top of its `00 Start here.md` (status, next step, open questions) so any LLM can pick it up cold, a `91 Findings.md` for improvement ideas, and a `92 Status log/`: `01 Board.md` (one row per task: ID, task, status emoji, the owner's 💬 comment column, "Result → next" for tasks it triggered, Learn link; ❌ rejected and 🔀 refocused need a Findings line) and `02 Log.md` (one entry per status change). `status_board.py` (repo `tools/`) checks the board, writes its counters and can export it as a tracker checklist. An existing board is never overwritten.
+
+Every project also gets `93 Restart log/` (a short `00 Start here.md` and `02 Decisions and rules.md`). Long LLM sessions lose capability as their memory grows; the cure is a small, current log outside the chat. Rule for every LLM: in a fresh, recycled or compacted session read only that Start here and the State block, write each decision as one line the moment it is made, and start a fresh session instead of pushing through a long one. Existing files are never overwritten.
 ### Do
 ```
 {{setup}} apply projects
