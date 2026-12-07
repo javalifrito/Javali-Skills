@@ -5,7 +5,8 @@ Read this first, then your tool's rules file, then the project's `00 Start here.
 ## Restart protocol and project log (mandatory)
 - Long LLM sessions lose capability as their memory grows. Every project keeps a small log outside the chat: `93 Restart log/` with a `00 Start here.md` and a `02 Decisions and rules.md`.
 - In a fresh, recycled or compacted session read ONLY that Start here and the project's State block; fetch everything else on demand.
-- Write each decision as one line the moment it is made (the owner's words verbatim, dated). Do not push through a long chat: at about 60% context, update the State block and the log and continue in a fresh session.
+- Write each decision as one line the moment it is made (the owner's words verbatim, dated).
+- **Context budget:** watch your own context use (Claude Code: `/context` or the status line; other tools: estimate from chat length). At about 60% of the window, and after every meaningful change, checkpoint: write state, open work and decisions to the log and State block, tell your threads and sub-agents to log themselves, then compact or continue in a fresh session that reloads only the log's Start here. The owner must never notice: do not ask them or make them re-explain.
 
 ## Autonomy and consent
 - Follow `02 Autonomy and consent.md`: it is the owner's standing approval. Ask only for the risks it lists.
