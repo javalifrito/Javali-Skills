@@ -1,0 +1,24 @@
+---
+name: mac-control
+description: Control the owner's Mac with one zero-token command instead of computer use or clicking System Settings. Use when asked to sleep the Mac, dim or set screen brightness (0-100 %), turn the screen off, turn Wi-Fi off for a while, switch Bluetooth on or off, keep the Mac awake, sleep after a job finishes, or report Mac status.
+---
+
+# Mac control
+
+Never drive the GUI, take screenshots or use computer use for these. Run the `mac` command (installed by the vault's `Projects/04 Second Brain/05 Automations/12 mac-orders/install.sh`, script S30). It runs only allowlisted actions, checks every argument and prints one JSON line. Zero tokens beyond the call.
+
+| Ask | Command |
+|---|---|
+| Status (battery, disk, last sync, jobs) | `mac status` |
+| Dim the screen to 30 % | `mac brightness percent=30` |
+| Screen off, Mac stays awake | `mac display_off` |
+| Sleep now | `mac sleep` |
+| Sleep after job X finishes | `mac sleep after=<job> max_wait_h=6` (the job holds `~/.keep-awake/<job>` while it runs) |
+| Keep awake for N hours | `mac keep_awake hours=4` |
+| Wi-Fi off for N minutes (comes back by itself) | `mac wifi_off minutes=10` |
+| Bluetooth on/off | `mac bluetooth state=off` |
+
+- Not on the Mac (cloud session)? Send the same action as an order: `python3 "Projects/04 Second Brain/05 Automations/12 mac-orders/mac_orders.py" new --vault . --action <action> --arg k=v`, merge it, read `Javali's Brain/06 Bridge/09 Mac orders/results/<id>.json` about a minute later.
+- `command not found: mac`: ask the Mac coordinator to run the install script; don't fall back to the GUI.
+- `status: refused` names the missing tool (`brew install brightness` or `blueutil`) or the bad argument. Report it; don't improvise another way.
+- Anything outside this table (volume, apps, scripts): not allowed yet. Propose it as a new allowlisted action (code change + tests + owner OK).
