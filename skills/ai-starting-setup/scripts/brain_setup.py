@@ -1234,7 +1234,8 @@ def trash_due(ctx: Ctx) -> List[Tuple[str, str]]:
 
 def root_allowlist(ctx: Ctx) -> set:
     c = ctx.cfg
-    return {"00 Start here.md", c["trash_folder"], c["brain_folder"], c["human_folder"], c["machine_folder"], c["projects_folder"]}
+    return {"00 Start here.md", c["trash_folder"], c["brain_folder"], c["human_folder"], c["machine_folder"], c["projects_folder"],
+            "AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}  # repo rule files at the root are allowed
 
 
 def s_root_guard(ctx: Ctx) -> R:
