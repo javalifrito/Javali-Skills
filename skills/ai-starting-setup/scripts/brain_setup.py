@@ -805,6 +805,11 @@ def use_app(ctx: Ctx, job: str = "") -> bool:
     return ctx.os == "macos" and (w is True or (w == "auto" and protected_mac_folder(ctx)))
 
 
+def launcher_name(job: str) -> str:
+    """Name macOS shows for a job: 'Second Brain Skills Sync', never 'bash'."""
+    return "Second Brain " + " ".join(w.capitalize() for w in job.split("-"))
+
+
 def app_name(job: str) -> str:
     return {"vault-sync": "VaultSync", "vault-backup": "VaultBackup", "skills-sync": "SkillsSync"}[job]
 
@@ -846,7 +851,18 @@ def sched_apply(ctx: Ctx, job: str, dry: bool, log: List[str]) -> None:
         pl = ctx.p("~/Library/LaunchAgents/%s.plist" % label)
         if not pl.exists():
             t = (ASSETS / "automations" / "launchd.plist").read_text(encoding="utf-8")
-            args = "<string>%s</string>" % prog if use_app(ctx, job) else "<string>/bin/bash</string><string>%s</string>" % script
+            if use_app(ctx, job):
+                args = "<string>%s</string>" % prog
+            else:
+                # Named launcher: macOS shows ProgramArguments[0] in Login Items and in the
+                # "Background Items Added" alert, so never start the job as bare /bin/bash.
+                launcher = ctx.bin_dir / launcher_name(job)
+                log.append("create launcher %s" % launcher)
+                if not dry:
+                    launcher.parent.mkdir(parents=True, exist_ok=True)
+                    launcher.write_text('#!/bin/sh\nexec /bin/bash "%s" "$@"\n' % script, encoding="utf-8")
+                    launcher.chmod(0o755)
+                args = "<string>%s</string>" % launcher
             t = ctx.render(t).replace("{{label}}", label).replace("{{args}}", args).replace(
                 "{{seconds}}", str(mins * 60)).replace("{{log}}", str(ctx.log_dir / (job + ".log")))
             write_new(pl, t, dry, log)

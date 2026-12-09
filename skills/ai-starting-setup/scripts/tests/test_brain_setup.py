@@ -818,3 +818,10 @@ class Organization(Base):
         st = self.status()
         for sid in ["organization", "folders", "rules", "knowledge", "handoffs"]:
             self.assertEqual(st[sid]["status"], "ok", (sid, st[sid]))
+
+
+
+class LauncherNameTest(unittest.TestCase):
+    def test_readable_never_bash(self):
+        self.assertEqual(bs.launcher_name("skills-sync"), "Second Brain Skills Sync")
+        self.assertNotIn("bash", bs.launcher_name("vault-backup").lower())
