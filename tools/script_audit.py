@@ -23,13 +23,16 @@ Flags (code · meaning · default suggestion):
 
 Usage:
   python3 tools/script_audit.py --vault VAULT [--root NAME=DIR ...] [--launchd DIR ...] [--hub DIR ...]
-                                [--out REPORT.md] [--json] [--dry-run]
+                                [--ignore FILE] [--out REPORT.md] [--json] [--dry-run]
   Defaults: --root javali-skills=<this repo>; on a Mac also --launchd ~/Library/LaunchAgents and
   --hub ~/.claude/skills ~/.agents/skills (only folders that exist).
+  --ignore FILE: accepted items, one per line: `<glob on the report path> [FLAG ...] # reason`. Without
+  flags the whole item is accepted. Accepted items are counted, not reviewed again.
 Exit codes: 0 nothing flagged, 1 items flagged, 2 bad input. Python 3.9+, stdlib only.
 """
 import argparse
 import datetime
+import fnmatch
 import hashlib
 import json
 import os
@@ -337,6 +340,36 @@ def audit(vault, roots, launchd_dirs, hubs, today, stale_days, stuck_days):
             "flagged": flagged, "review": [i for i in flagged if REVIEW & set(i["flags"])]}
 
 
+def load_ignore(path):
+    rules = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        body, _, why = line.partition("#")
+        parts = body.split()
+        if not parts:
+            continue
+        glob, flags = [], []
+        for x in parts:
+            (flags if x in SUGGEST else glob).append(x)
+        rules.append((" ".join(glob), set(flags), why.strip()))
+    return rules
+
+
+def apply_ignore(res, rules):
+    kept, accepted = [], 0
+    for i in res["flagged"]:
+        for glob, flags, _ in rules:
+            if fnmatch.fnmatchcase(i["path"], glob):
+                drop = flags or set(i["flags"])
+                accepted += len([f for f in i["flags"] if f in drop])
+                i["flags"] = [f for f in i["flags"] if f not in drop]
+        if i["flags"]:
+            kept.append(i)
+    res["flagged"] = kept
+    res["review"] = [i for i in kept if REVIEW & set(i["flags"])]
+    res["accepted"] = accepted
+    return res
+
+
 def report_md(res):
     counts = {}
     for i in res["flagged"]:
@@ -351,7 +384,8 @@ def report_md(res):
              res["scanned"], ", ".join(res["roots"]) or "nothing", res["register_rows"],
              ", ".join(res["launchd_dirs"]) or "repo plists only (not on the Mac)",
              ", ".join(res["hubs"]) or "not checked (not on the Mac)"), "",
-         "Flags: " + (" · ".join("%s %d" % (k, v) for k, v in sorted(counts.items())) or "none"), ""]
+         "Flags: " + (" · ".join("%s %d" % (k, v) for k, v in sorted(counts.items())) or "none") +
+         (" · accepted in the ignore list: %d" % res["accepted"] if res.get("accepted") else ""), ""]
     if res["problems"]:
         L += ["## Register problems", ""] + ["- %s" % p for p in res["problems"]] + [""]
 
@@ -388,6 +422,7 @@ def main(argv=None):
     ap.add_argument("--hub", action="append", default=None, metavar="DIR", help="local skills folder (repeatable)")
     ap.add_argument("--stale-days", type=int, default=120)
     ap.add_argument("--stuck-days", type=int, default=14)
+    ap.add_argument("--ignore", help="accepted items (see the header); a missing file is ignored")
     ap.add_argument("--out", help="write the Markdown report here (trash-safe: overwrites only this file)")
     ap.add_argument("--json", dest="as_json", action="store_true", help="print JSON instead of one summary line")
     ap.add_argument("--dry-run", action="store_true", help="print the report, write nothing")
@@ -417,6 +452,8 @@ def main(argv=None):
     hubs = [Path(d).expanduser() for d in hubs if Path(d).expanduser().is_dir()]
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     res = audit(vault, roots, launchd, hubs, today, a.stale_days, a.stuck_days)
+    if a.ignore and Path(a.ignore).expanduser().is_file():
+        res = apply_ignore(res, load_ignore(Path(a.ignore).expanduser()))
     md = report_md(res)
     if a.dry_run:
         print(md)

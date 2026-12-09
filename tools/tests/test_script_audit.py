@@ -91,6 +91,17 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(groups[0]["files"], ["a.py", "b.py"])
         self.assertEqual(groups[0]["flags"], ["DUPLICATE", "SAME-NAME"])
 
+    def test_ignore_list(self):
+        put(self.repo, "tools/stray.sh", "echo hi\n")
+        put(self.repo, "tools/other.sh", "echo ho\n")
+        ign = put(Path(self.tmp.name), "ignore.txt", "# accepted\njavali-skills/tools/stray.sh  # by design\n"
+                                                    "javali-skills/tools/other.sh NO-DOC # tiny\n")
+        _, res, out = self.run_audit("--ignore", str(ign))
+        self.assertEqual(self.flags(res, "stray.sh"), [])
+        self.assertEqual(self.flags(res, "other.sh"), ["UNREGISTERED"])
+        self.assertEqual(res["accepted"], 3)
+        self.assertIn("accepted in the ignore list: 3", out.read_text())
+
     def test_launchd_bare_and_named(self):
         bare = {"Label": "com.javali.thing", "ProgramArguments": ["/bin/bash", "-c", "x"]}
         named = {"Label": "com.javali.ok", "ProgramArguments": ["/bin/ls"], "StandardErrorPath": "/tmp/x.log"}
