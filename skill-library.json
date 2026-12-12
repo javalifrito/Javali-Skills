@@ -101,7 +101,7 @@
     },
     "mac-control": {
       "shelf": "devices",
-      "for": "Sleep, dim, screen off, Wi-Fi, Bluetooth or keep-awake on the Mac via one command.",
+      "for": "Sleep (orchestrator only, R45), dim, screen off, Wi-Fi, Bluetooth or keep-awake on the Mac via one command.",
       "not_for": "Clicking apps or non-Mac devices; use computer use.",
       "added": "2026-12-07"
     },
