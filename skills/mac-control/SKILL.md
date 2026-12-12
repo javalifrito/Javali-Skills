@@ -1,9 +1,11 @@
 ---
 name: mac-control
-description: Control the owner's Mac with one zero-token command instead of computer use or clicking System Settings. Use when asked to sleep the Mac, dim or set screen brightness (0-100 %), turn the screen off, turn Wi-Fi off for a while, switch Bluetooth on or off, keep the Mac awake, sleep after a job finishes, or report Mac status.
+description: Control the owner's Mac with one zero-token command instead of computer use or clicking System Settings. Use when asked to sleep the Mac (orchestrator only, rule R45), dim or set screen brightness (0-100 %), turn the screen off, turn Wi-Fi off for a while, switch Bluetooth on or off, keep the Mac awake, sleep after a job finishes, or report Mac status.
 ---
 
 # Mac control
+
+**Rule R45 (owner, 2026-12-12): only the orchestrator sleeps the Mac.** The orchestrator is the session the owner talks to and that is responsible for the whole loop. If you are any other agent, thread or LLM (Codex, Gemini, ChatGPT, Antigravity, a subagent), never run `mac sleep` or `mac display_off` and never send another Mac-wide order: when your task is done, report "finished" to the orchestrator. It checks that every task is complete and reviewed with no rework left, then sleeps the Mac. If you are the orchestrator, add `by=orchestrator` (the script refuses sleep and display_off without it and logs who sent them; an audit trail, not real auth). Dim, Wi-Fi, Bluetooth, keep-awake and status stay open to everyone.
 
 Never drive the GUI, take screenshots or use computer use for these. Run the `mac` command (installed by the vault's `Projects/04 Second Brain/05 Automations/12 mac-orders/install.sh`, script S30). It runs only allowlisted actions, checks every argument and prints one JSON line. Zero tokens beyond the call.
 
@@ -11,9 +13,9 @@ Never drive the GUI, take screenshots or use computer use for these. Run the `ma
 |---|---|
 | Status (battery, disk, last sync, jobs) | `mac status` |
 | Dim the screen to 30 % | `mac brightness percent=30` |
-| Screen off, Mac stays awake | `mac display_off` |
-| Sleep now | `mac sleep` |
-| Sleep after job X finishes | `mac sleep after=<job> max_wait_h=6` (the job holds `~/.keep-awake/<job>` while it runs) |
+| Screen off, Mac stays awake (orchestrator only) | `mac display_off by=orchestrator` |
+| Sleep now (orchestrator only) | `mac sleep by=orchestrator` |
+| Sleep after job X finishes (orchestrator only) | `mac sleep by=orchestrator after=<job> max_wait_h=6` (the job holds `~/.keep-awake/<job>` while it runs) |
 | Keep awake for N hours | `mac keep_awake hours=4` |
 | Wi-Fi off for N minutes (comes back by itself) | `mac wifi_off minutes=10` |
 | Bluetooth on/off | `mac bluetooth state=off` |
