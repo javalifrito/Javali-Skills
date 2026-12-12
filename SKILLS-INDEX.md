@@ -73,4 +73,4 @@ Read this first. Pick a shelf, then a skill. Full audit/source details: CATALOG.
 
 | Skill | For | Not for | Source |
 |---|---|---|---|
-| `mac-control` | Sleep, dim, screen off, Wi-Fi, Bluetooth or keep-awake on the Mac via one command. | Clicking apps or non-Mac devices; use computer use. | own |
+| `mac-control` | Sleep (orchestrator only, R45), dim, screen off, Wi-Fi, Bluetooth or keep-awake on the Mac via one command. | Clicking apps or non-Mac devices; use computer use. | own |
