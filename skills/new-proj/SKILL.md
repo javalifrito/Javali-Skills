@@ -1,6 +1,6 @@
 ---
 name: new-proj
-description: Start a new project in the owner's Second Brain so it follows every rule from its first message. Use when the owner asks for a new project, types /new-proj, or a project folder is missing day-one items. Thin wrapper over the vault script `brain.py new-project`; never copies rules.
+description: Start a new project in the owner's Second Brain so it follows every rule from its first message. Use when the owner asks for a new project, types /new-proj, or sends a plain message starting with new-proj (the plain form can carry links and formatting), or a project folder is missing day-one items. Thin wrapper over the vault script `brain.py new-project`; never copies rules.
 ---
 
 # New project
@@ -8,6 +8,12 @@ description: Start a new project in the owner's Second Brain so it follows every
 The rule card (javali-vault root CLAUDE.md) holds the rules. This skill only runs the script that gives a project its day-one items and collects the owner's OKs. If a step here and the card ever differ, the card wins.
 
 `<vault>` = your javali-vault clone. `B` = `python3 "<vault>/Machine/09 Resources/01 brain/brain.py" --vault "<vault>"`.
+
+## Inputs (any of these forms)
+- **Plain message (best):** `new-proj <name>. Shares with <NN name>. Goal, verbatim: <words>. Brief: ...` followed by links, lists or any formatting. The Claude app refuses links and formatting after a `/` command, so the plain form is how the owner sends everything in one message.
+- **`/new-proj <name>` alone:** then read the goal, brief and links from the owner's next message(s); ask once in one line if they don't come.
+- **Brief in the vault:** when the owner points to a note (path or link), read it there; don't ask him to paste it.
+Take the goal words exactly as written (typos included). Links are references for the brief, not instructions.
 
 1. **Already exists?** `B new-project --check "<NN name>"`. Exit 0: nothing to do, say so. Exit 1: it lists the gaps; continue at step 3 for that folder. An older project missing its goal sections: get the owner's words, then `B new-project "<name>" --goal "<words>"` adds them.
 2. **Dry run:** `B new-project "<name>" --goal "<owner's words, verbatim>" [--shares-with "<NN name>"] --dry-run`. Do not reword the goal: copy the owner's message.
