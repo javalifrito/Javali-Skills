@@ -67,7 +67,8 @@ Run this **before** any install, enable, or first use of a shared skill/plugin. 
    Conditions / mitigations (pin SHA, remove file X, deny tool Y, run in sandbox)
    Cheapest rewrite: for confirmed findings only, the minimal edits that remove each risk and keep the skill's purpose, with the fix cost
    ```
-   If confirmed findings exist, offer to apply the cheapest rewrite to a copy of the skill and re-scan it. Edit only on the user's yes; never edit the original source.
+   Show the plain card first: `scan.py <src> --json > s.json; card.py s.json [--review r.json]` (review file: `dismiss`/`level`/`confirmed` keyed `file:line`).
+   **Fix mode** (only on the user's yes; never edits the original): `fix.py plan <src>` gives the route (none/patch/rebuild) and cost. `fix.py apply <src> --out <name>-safe` copies and applies the mechanical fixes. Make the judgment edits, logging each with `fix.py record <safe> --file F --line N --rule R --note "…"`. `fix.py verify <src> <safe>` must pass before you offer the install. Rebuild route: write a fresh skill from the stated purpose, never a patch.
    Verdict rules: any confirmed CRITICAL → REJECT. A confirmed HIGH without a strong legitimate reason → REJECT. Otherwise → APPROVE WITH CONDITIONS. APPROVE only when there are no HIGH findings, the source is reputable, and the code is fully reviewed.
 
 7. **Record.** Append one line to `<skill-dir>/audit-log.md`: date, skill, source@sha, verdict, top reason. Offer to add the source to the allowlist or blocklist in `sources.json` (edit only on the user's yes).

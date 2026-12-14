@@ -1,4 +1,6 @@
-# skill-security-audit
+# skill-guard
+
+*(v2 of `skill-security-audit`; the skill keeps that name inside Claude.)*
 
 A Claude skill that audits a shared skill, plugin, MCP server, hook, agent or command **before** you install it, and returns a verdict: **APPROVE**, **APPROVE WITH CONDITIONS** or **REJECT**.
 
@@ -15,12 +17,20 @@ It never runs the code it audits. It only reads it.
 | File | Purpose |
 |---|---|
 | `SKILL.md` | The skill: when it triggers, hard rules, steps, verdict rules |
-| `scripts/scan.py` | Static scanner. `python3 -I scan.py <dir> [--json] [--full] [--color] [--mark-clean]` |
+| `scripts/scan.py` | Static scanner. `python3 -I scan.py <dir> [--json] [--full] [--color] [--mark-clean] [--exclude=<path>]` |
+| `scripts/card.py` | Plain-language problems card from `scan.py --json` |
+| `scripts/fix.py` | Fix mode: `plan`, `apply`, `record`, `verify` (writes a `<name>-safe` copy, never edits the original) |
+| `scripts/guard_hook.py` | Optional PreToolUse hook that blocks unaudited installs (`hooks/settings-snippet.json`) |
+| `explanations.json` | Plain explanation per rule id |
 | `scripts/source_check.py` | Source/reputation check. `python3 -I source_check.py <github-url \| owner/repo \| domain>` |
 | `sources.json` | Allowlist and blocklist of sources. Edit only with the user's approval. |
 | `audit-log.md` | One line per audit: date, skill, source@SHA, verdict, top reason |
 
 ## Install
+
+**Phone / claude.ai:** download `skill-guard-phone.zip` from the latest release and upload it at claude.ai → Settings → Capabilities → Skills.
+
+**Claude Code:**
 
 Copy this folder to `~/.claude/skills/skill-security-audit/`. The scripts need Python 3 only (standard library, no dependencies). Set `GITHUB_TOKEN` to raise the GitHub API rate limit (optional).
 
