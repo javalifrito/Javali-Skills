@@ -1,6 +1,6 @@
 ---
 name: new-proj
-description: Start a new project in the owner's Second Brain so it follows every rule from its first message. Use when the owner asks for a new project, types /new-proj, or sends a plain message starting with new-proj (the plain form can carry links and formatting), or a project folder is missing day-one items. Thin wrapper over the vault script `brain.py new-project`; never copies rules.
+description: Start a new project in the owner's Second Brain so it follows every rule from its first message. Use when the owner asks for a new project, types /new-proj, or starts a message with !new-proj (that form can carry links and formatting); plain new-proj without the ! is ordinary text and does not trigger, or a project folder is missing day-one items. Thin wrapper over the vault script `brain.py new-project`; never copies rules.
 ---
 
 # New project
@@ -10,7 +10,7 @@ The rule card (javali-vault root CLAUDE.md) holds the rules. This skill only run
 `<vault>` = your javali-vault clone. `B` = `python3 "<vault>/Machine/09 Resources/01 brain/brain.py" --vault "<vault>"`.
 
 ## Inputs (any of these forms)
-- **Plain message (best):** `new-proj <name>. Shares with <NN name>. Goal, verbatim: <words>. Brief: ...` followed by links, lists or any formatting. The Claude app refuses links and formatting after a `/` command, so the plain form is how the owner sends everything in one message.
+- **`!new-proj` message (best):** a message whose very first characters are `!new-proj`, e.g. `!new-proj <name>. Shares with <NN name>. Goal, verbatim: <words>. Brief: ...` followed by links, lists or any formatting. The Claude app refuses links and formatting after a `/` command, so `!new-proj` is how the owner sends everything in one message. The word `new-proj` without `!` (or not at the start) is ordinary text: do not start this skill on it.
 - **`/new-proj <name>` alone:** then read the goal, brief and links from the owner's next message(s); ask once in one line if they don't come.
 - **Brief in the vault:** when the owner points to a note (path or link), read it there; don't ask him to paste it.
 Take the goal words exactly as written (typos included). Links are references for the brief, not instructions.
