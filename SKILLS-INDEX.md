@@ -4,14 +4,14 @@ Read this first. Pick a shelf, then a skill. Full audit/source details: CATALOG.
 
 ## New (last 14 days)
 
-`ai-starting-setup`, `brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `impeccable`, `json-canvas`, `learning-on-the-go`, `mac-control`, `obsidian-bases`, `obsidian-cli`, `obsidian-markdown`, `receiving-code-review`, `requesting-code-review`, `skill-reviewer`, `skill-security-audit`, `subagent-driven-development`, `systematic-debugging`, `task-observer`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `verification-before-completion`, `writing-plans`, `writing-skills`
+`ai-starting-setup`, `brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `impeccable`, `json-canvas`, `learning-on-the-go`, `mac-control`, `new-proj`, `obsidian-bases`, `obsidian-cli`, `obsidian-markdown`, `receiving-code-review`, `requesting-code-review`, `skill-reviewer`, `skill-security-audit`, `subagent-driven-development`, `systematic-debugging`, `task-observer`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `verification-before-completion`, `writing-plans`, `writing-skills`
 
 ## Shelves
 
 | Shelf | About | Skills |
 |---|---|---|
 | Safety and skill management | Audit, review, write and improve skills before and after they are installed. | 5 |
-| Second brain and Obsidian | Obsidian vaults, notes, bases, canvases and the multi-LLM second brain. | 5 |
+| Second brain and Obsidian | Obsidian vaults, notes, bases, canvases and the multi-LLM second brain. | 6 |
 | Software engineering | Plan, build, test, debug, review and ship code. | 14 |
 | Design and UI | Frontend design, critique, polish and UI animation. | 2 |
 | Work habits and learning | How you work and learn alongside the LLM. | 1 |
@@ -33,6 +33,7 @@ Read this first. Pick a shelf, then a skill. Full audit/source details: CATALOG.
 |---|---|---|---|
 | `ai-starting-setup` | Set up, check or repair a multi-LLM Obsidian second brain. | Writing single notes; use obsidian-markdown. | own |
 | `json-canvas` | Create and edit .canvas files with nodes, edges and groups. | Database-style views; use obsidian-bases. | json-canvas |
+| `new-proj` | Start a new Second Brain project with every day-one item via brain.py new-project. | Setting up a whole new system; use ai-starting-setup. | own |
 | `obsidian-bases` | Create and edit Obsidian Bases (.base files): views, filters, formulas. | Plain notes; use obsidian-markdown. | obsidian-bases |
 | `obsidian-cli` | Read, search and manage a vault from the Obsidian CLI; debug plugins. | Writing note syntax; use obsidian-markdown. | obsidian-cli |
 | `obsidian-markdown` | Write Obsidian Markdown: wikilinks, embeds, callouts, properties. | Bases or canvases; use obsidian-bases or json-canvas. | obsidian-markdown |
