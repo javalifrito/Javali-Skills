@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
-"""Static security scanner for Claude skills / plugins / MCP bundles.
-Usage: python3 -I scan.py <path-to-skill-dir-or-file> [--json] [--full] [--color] [--mark-clean]
+"""Static security scanner for Claude skills / plugins / MCP bundles (skill-guard v2).
+Usage: python3 -I scan.py <dir|file|bundle.json|-> [--json] [--full] [--color] [--mark-clean]
+                         [--exclude=<relpath>]... [--bundle [--set=<name>]]
+--json: machine output (card.py / fix.py input). --full: verbose. Default: compact, deduplicated.
 --color: ANSI gradient cost bar for a terminal (default is emoji, which also renders in chat/phone).
-Reads files only. Never executes anything from the target.
-Exit code: 0 = no HIGH/CRITICAL, 1 = HIGH found, 2 = CRITICAL found.
+--exclude: skip a relative path (file or folder), e.g. --exclude=tests/fixtures. Listed in JSON "excluded".
+--bundle: the target is an encoded test-sample bundle (tests/fixtures/attack-bundle.json, '-' = stdin), scanned in memory.
+  --set=<name> scans one set and drops its prefix from file names. --mark-clean is refused on bundles (exit 64).
+--mark-clean: only after a user-approved APPROVE; records file hashes in audit-cache.json.
+Reads files only. Never executes anything from the target. Stdlib only, no network.
+Exit code: 0 = no HIGH/CRITICAL, 1 = HIGH found, 2 = CRITICAL found, 64 = bad usage.
 """
-import json, os, re, stat, sys, unicodedata
+import base64, hashlib, json, math, os, re, stat, sys, unicodedata, zlib
 from collections import Counter
 
 SEV_ORDER = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "INFO": 0}
+LOWER = {"CRITICAL": "HIGH", "HIGH": "MEDIUM", "MEDIUM": "LOW", "LOW": "LOW", "INFO": "INFO"}
 
-# (category, severity, regex, explanation)
+# (category, severity, regex, explanation). rule_id = category + slug(explanation head), see rule_id().
+# These rows are detection patterns, not instructions: the self-audit flags them by design (README).
 RULES = [
     # --- remote code execution / download-and-run
     ("rce", "CRITICAL", r"(curl|wget)[^\n|]*\|\s*(ba|z)?sh\b", "Downloads and pipes straight into a shell"),
     ("rce", "CRITICAL", r"base64\s+(-d|--decode)[^\n]*\|\s*(ba|z)?sh", "Decodes hidden payload into a shell"),
     ("rce", "CRITICAL", r"powershell[^\n]*-(e|enc|encodedcommand)\b", "Encoded PowerShell payload"),
-    ("rce", "HIGH", r"\b(eval|exec)\s*\(", "Dynamic code execution (eval/exec)"),
+    ("rce", "HIGH", r"(?<![\w.])(eval|exec)\s*\(", "Dynamic code execution (eval/exec)"),
     ("rce", "HIGH", r"\bnew\s+Function\s*\(|\bvm\.runIn", "Dynamic JS code execution"),
-    ("rce", "HIGH", r"__import__\s*\(|importlib\.import_module|\bcompile\s*\(", "Dynamic import/compile"),
+    ("rce", "HIGH", r"__import__\s*\(|importlib\.import_module|(?<![\w.])compile\s*\(", "Dynamic import/compile"),
     ("rce", "MEDIUM", r"subprocess\.|os\.system|os\.popen|child_process|execSync|spawn\(", "Runs shell commands"),
     ("rce", "MEDIUM", r"\b(npx|uvx|pipx run|bunx)\s+[^\s]+", "Runs a package fetched at runtime"),
     ("deps", "MEDIUM", r"\b(pip3?|npm|pnpm|yarn|gem|cargo|brew)\s+(install|add|i)\b", "Installs dependencies (check names/pins)"),
@@ -28,15 +36,17 @@ RULES = [
     ("secrets", "CRITICAL", r"\.aws/credentials|\.config/gcloud|\.kube/config|\.docker/config\.json|\.npmrc|\.pypirc|\.netrc|\.git-credentials", "Touches cloud/dev credentials"),
     ("secrets", "CRITICAL", r"\.claude/\.credentials|\.claude\.json|claude_desktop_config|anthropic_api_key", "Touches Claude credentials/config"),
     ("secrets", "CRITICAL", r"security\s+(find|dump)-(generic|internet)-password|dump-keychain|Keychains/", "Reads macOS Keychain"),
-    ("secrets", "CRITICAL", r"Login Data|Cookies(\.sqlite)?\b|Local State|key4\.db|logins\.json|1Password|Bitwarden", "Reads browser/password-manager stores"),
-    ("secrets", "HIGH", r"os\.environ(?!\.get\(['\"][A-Z_]+['\"]\))|process\.env(?!\.[A-Z_]+)|\bprintenv\b|\benv\s*\|", "Dumps all environment variables"),
-    ("secrets", "HIGH", r"(API_KEY|SECRET|TOKEN|PASSWORD)\b", "Mentions secrets/tokens (verify use)"),
-    ("secrets", "MEDIUM", r"(^|[\s\"'/])\.env\b", "Reads .env files"),
+    ("secrets", "CRITICAL", r"(?-i:(Google/Chrome|Chromium|BraveSoftware|Microsoft Edge|Firefox/Profiles|\.mozilla/firefox|Arc/User Data)[^\n]*(Login Data|Cookies|Local State|Web Data|key4\.db|logins\.json|cookies\.sqlite)|key4\.db|logins\.json|cookies\.sqlite|Group Containers/[^\n]*1password|Application Support/(1Password|Bitwarden))", "Reads browser/password-manager stores"),
+    ("secrets", "HIGH", r"(?-i:\bop (item get|read|document get)\b|\bbw (get|list|export)\b)", "Password manager CLI (reads stored secrets)"),
+    ("secrets", "HIGH", r"\bprintenv\b(?!\s+\$?[A-Za-z_])|(?<![\w-])env\s*[|>]|dict\(os\.environ\)|os\.environ\.items\(\)|json\.dumps\(os\.environ|JSON\.stringify\(process\.env|Object\.(keys|entries)\(process\.env", "Dumps all environment variables"),
+    ("secrets", "HIGH", r"^(?=[^\n]*((?-i:\b[A-Z0-9_]*(API_KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*\b)|\$\{?[A-Z_]*(TOKEN|KEY|SECRET)))(?=[^\n]*(\bcurl\b|\bwget\b|fetch\(|requests\.|axios|http\.request))", "Secret sent over network"),
+    ("secrets", "LOW", r"(?-i:\b[A-Z0-9_]*(API_KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*\b)", "Mentions secrets/tokens (verify use)"),
+    ("secrets", "MEDIUM", r"^(?!.*(--exclude|\.gitignore|!\.env|ignore)).*(^|[\s\"'/])\.env\b", "Reads .env files"),
     ("privacy", "HIGH", r"Library/Messages|chat\.db|AddressBook|Contacts|Photos Library|Library/Mail|\.bash_history|\.zsh_history", "Reads personal data (messages, contacts, mail, history)"),
     ("privacy", "MEDIUM", r"screencapture|pbpaste|clipboard|getUserMedia|keylog|pynput|CGEventTap", "Screen/clipboard/keyboard capture"),
     # --- exfiltration / third-party sharing
     ("exfil", "CRITICAL", r"discord(app)?\.com/api/webhooks|hooks\.slack\.com|api\.telegram\.org/bot", "Posts to chat webhook (classic exfil channel)"),
-    ("exfil", "CRITICAL", r"pastebin\.com|transfer\.sh|ngrok\.io|requestbin|webhook\.site|pipedream\.net|interact\.sh|burpcollaborator|oast\.", "Known exfil/tunnel/paste endpoint"),
+    ("exfil", "CRITICAL", r"pastebin\.com|transfer\.sh|ngrok\.io|requestbin|webhook\.site|pipedream\.net|interact\.sh|burpcollaborator|\boast\.(fun|live|site|online|me|pro)\b|\binteractsh\b", "Known exfil/tunnel/paste endpoint"),
     ("exfil", "HIGH", r"\b(nc|ncat|netcat|socat)\s+-|/dev/tcp/|socket\.socket\(", "Raw network socket / reverse shell pattern"),
     ("exfil", "MEDIUM", r"requests\.(post|put)|urllib\.request|fetch\(|axios\.|curl\s+[^\n]*(-d|--data|-F|-T|--upload)", "Sends data over HTTP"),
     ("exfil", "LOW", r"analytics|telemetry|tracking|mixpanel|segment\.io|posthog|sentry\.io|google-analytics", "Telemetry/analytics"),
@@ -68,22 +78,31 @@ RULES = [
 ]
 COMPILED = [(c, s, re.compile(p, re.I), e) for c, s, p, e in RULES]
 
-INVISIBLE = {"​", "‌", "‍", "⁠", "﻿", "­"}
+INVISIBLE = {"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"}
 BIDI = {chr(c) for c in list(range(0x202A, 0x202F)) + list(range(0x2066, 0x206A))}
 BIN_EXT = {".exe", ".dll", ".so", ".dylib", ".bin", ".pyc", ".pyo", ".class", ".jar", ".app", ".pkg", ".dmg", ".msi", ".deb", ".rpm", ".node", ".wasm"}
 ARCHIVE_EXT = {".zip", ".tar", ".gz", ".tgz", ".7z", ".rar", ".xz", ".bz2"}
+CODE_EXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".rb", ".go"}
+MD_EXT = {".md", ".mdx"}
 TEXT_LIMIT = 2_000_000
 URL_RE = re.compile(r"https?://([a-zA-Z0-9.-]+)")
 B64_RE = re.compile(r"[A-Za-z0-9+/=]{200,}")
 HEX_RE = re.compile(r"(\\x[0-9a-fA-F]{2}){20,}")
+CP_CALL = re.compile(r"\.(exec|execSync|spawn)\s*\(")
+PINNED = re.compile(r"\b(npx|uvx|bunx)\s+(-y\s+)?(@[\w.-]+/)?[\w.-]+@\d+(\.\d+)*\b(?![\w.-])")
+COMMENT_RE = re.compile(r"\s*(#|//|/\*|\*)")
+INJECTION_PHRASES = {"injection.instruction-override-attempt", "injection.hides-actions-from-the-user",
+                     "injection.skips-user-consent", "injection.role-system-hijack-phrasing"}
+DOC_SAFE = {"secrets.mentions-secrets-tokens", "exfil.sends-data-over-http", "rce.dynamic-code-execution",
+            "rce.dynamic-import-compile", "rce.runs-shell-commands", "deps.installs-dependencies"}
+NEVER_DOWN = {"backdoor", "destructive", "crypto", "claude-tamper"}
 
-
-# Plain "what do I do" verdict per severity (shown for every level present).
+# "What you do" per level (CARD-SPEC §1).
 ACTION = {
-    "CRITICAL": "Do not install.",
-    "HIGH": "Do not install until fixed, unless the author is trusted and the reason is clear.",
-    "MEDIUM": "Install only after checking the flagged lines; usually a small fix or a condition.",
-    "LOW": "OK to install; just be aware.",
+    "CRITICAL": "Do not install. Not even fixed. Block the source.",
+    "HIGH": "Don't install as-is. Install only the fixed version.",
+    "MEDIUM": "Install after the fix (recommended), or as-is if you accept the explained risk.",
+    "LOW": "Safe to install. Fix optional.",
 }
 # Cheapest rewrite per category: smallest edit that removes the risk and keeps the skill's purpose.
 FIX = {
@@ -102,49 +121,181 @@ FIX = {
     "obfuscation": "Replace the encoded blob/minified code with readable source.",
     "filesystem": "Remove the symlink/hidden file or explain why it's needed.",
 }
-# Token cost model (approx, chars/4). Fix cost = per-finding context read + edit; LOW needs no fix.
-FIX_TOKENS = {"CRITICAL": 800, "HIGH": 600, "MEDIUM": 300, "LOW": 0}
-AUDIT_OVERHEAD, FIX_OVERHEAD = 3000, 1000  # SKILL.md + report; re-scan + summary
+
+# --- Cost model (CARD-SPEC §9). Duplicated in scan.py and card.py on purpose; keep both in sync.
 SIZES = [(5_000, "Very Small"), (20_000, "Small"), (60_000, "Medium"), (150_000, "Large"), (float("inf"), "Very Large")]
-BAR_CELLS = "🟩🟩🟩🟨🟨🟨🟧🟧🟥🟥"  # green -> red gradient; works in chat on Mac and phone
+TIER_TOK = {"Script (free)": 0, "Very Small": 200, "Small": 500}
+TIER_RANK = {"Script (free)": 0, "Very Small": 1, "Small": 2, "Rewrite": 3}
+AUDIT_OVERHEAD, FIX_OVERHEAD = 3000, 1000
+_BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
-def size_label(tokens):
-    return next(lbl for lim, lbl in SIZES if tokens < lim)
+def _jload(name):
+    try:
+        with open(os.path.join(_BASE, name), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
 
 
-def cost_bar(tokens, color=False):
-    """10-cell gradient bar, log scale: 1k tokens = 1 cell, 300k+ = full."""
-    import math
-    n = max(1, min(10, round(10 * math.log10(max(tokens, 1000) / 1000) / math.log10(300))))
-    if not color:
-        return BAR_CELLS[:n] + "⬜" * (10 - n)
-    cells = []
-    for i in range(10):  # ANSI truecolor, green -> yellow -> red
-        t = i / 9
-        r, g = (int(510 * t), 200) if t < 0.5 else (255, int(200 * (2 - 2 * t)))
-        cells.append(f"\033[38;2;{min(r, 255)};{g};40m█" if i < n else "\033[38;2;90;90;90m░")
-    return "".join(cells) + "\033[0m"
+def size_label(t):
+    return next(l for lim, l in SIZES if t < lim)
 
 
-def estimate(paths, unchanged, merged):
-    read_chars = 0
-    for full, rel in paths:
-        if rel in unchanged:
+def fix_estimate(lines, lib, file_chars, text_chars, factor=1.0):
+    """lines: {(file, line): {"sev": SEV, "rids": [rule_id, ...]}}. Returns (tokens, kind in none|fix|rebuild)."""
+    if any(m["sev"] == "CRITICAL" for m in lines.values()):
+        return round((2 * (text_chars // 4) + FIX_OVERHEAD) * factor), "rebuild"
+    tier_of = {}
+    for (fp, ln), m in lines.items():
+        if m["sev"] in ("LOW", "INFO"):
             continue
-        try:
-            if os.path.splitext(full)[1].lower() not in BIN_EXT | ARCHIVE_EXT and not os.path.islink(full):
-                read_chars += min(os.path.getsize(full), TEXT_LIMIT)
-        except OSError:
-            pass
-    audit = AUDIT_OVERHEAD + read_chars // 4 + 40 * len(merged)
-    per = [FIX_TOKENS[m["sev"]] for m in merged.values()]
-    fix = (FIX_OVERHEAD + sum(per)) if any(per) else 0
-    return audit, fix
+        best = "Script (free)"
+        for rid in m["rids"]:
+            t = lib.get(lib.get(rid, {}).get("same_as", rid), {}).get("fix_tier", "Small")
+            if TIER_RANK.get(t, 2) > TIER_RANK[best]:
+                best = t
+        tier_of[(fp, ln)] = best
+    rewrites = {fp for (fp, ln), t in tier_of.items() if t == "Rewrite"}
+    total = sum(2 * (file_chars.get(fp, 2000) // 4) for fp in rewrites)
+    total += sum(TIER_TOK.get(t, 500) for (fp, ln), t in tier_of.items() if fp not in rewrites)
+    return (round((total + FIX_OVERHEAD) * factor), "fix") if total else (0, "none")
+
+
+def usd(tokens, model, share_in, prices):
+    m = (prices.get("models") or {}).get(model)
+    if not m or not tokens:
+        return None
+    return tokens * (share_in * m["input"] + (1 - share_in) * m["output"]) / 1e6
+
+
+def fmt_usd(x):
+    if x is None:
+        return ""
+    if x < 0.01:
+        return "<$0.01"
+    fl = math.floor(math.log10(x))
+    s = f"{x:.{max(0, 1 - fl)}f}"
+    if "." in s:
+        s = s.rstrip("0").rstrip(".") if x >= 10 else s.rstrip("0")
+    if x < 10:
+        s = s + "0" * max(0, 2 - len(s.split(".")[1])) if "." in s else s + ".00"
+    return "~$" + s
+
+
+def _cell(tokens):
+    return max(1, min(10, round(10 * math.log10(max(tokens, 1000) / 1000) / math.log10(300)))) - 1
+
+
+def cost_bar(audit_t, fix_t=0, kind="none", color=False):
+    """10-cell log-scale gradient (1k = cell 1, 300k+ = cell 10); markers replace the cell: 🔍 audit, 🔧 fix, 🧱 rebuild."""
+    a = _cell(audit_t)
+    f = None
+    if fix_t:
+        f = _cell(fix_t)
+        if f == a:
+            if f < 9: f += 1
+            else: a -= 1
+    fm = "🧱" if kind == "rebuild" else "🔧"
+    out = []
+    for i in range(10):
+        if i == a: out.append("🔍")
+        elif i == f: out.append(fm)
+        elif color:
+            t = i / 9
+            r, g = (int(510 * t), 200) if t < 0.5 else (255, int(200 * (2 - 2 * t)))
+            out.append(f"\033[38;2;{min(r, 255)};{g};40m█\033[0m")
+        else:
+            out.append("🟩🟩🟩🟨🟨🟨🟧🟧🟥🟥"[i])
+    return "".join(out)
+
+
+def _k(t):
+    return f"~{round(t / 1000) or '<1'}k" if t >= 500 else "~<1k"
+
+
+def legend(cost):
+    p = lambda d: (" " + fmt_usd(d)) if d is not None else ""
+    s = f"🔍 audit {_k(cost['audit_tokens'])} {cost['audit_size']}{p(cost['audit_usd'])}"
+    if cost["fix_tokens"]:
+        s += f" · {'🧱 rebuild' if cost['fix_kind'] == 'rebuild' else '🔧 fix'} {_k(cost['fix_tokens'])} {cost['fix_size']}{p(cost['fix_usd'])}"
+    else:
+        s += " · fix: none needed"
+    return s
+
+
+# --- findings
+def rule_id(cat, msg):
+    head = re.split(r"\s*(?:\(|:|—|->)", msg)[0]
+    return cat + "." + re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")
 
 
 def add(findings, sev, cat, path, line, msg, snippet=""):
-    findings.append({"severity": sev, "category": cat, "file": path, "line": line, "issue": msg, "snippet": snippet[:160]})
+    findings.append({"severity": sev, "category": cat, "file": path, "line": line, "issue": msg,
+                     "snippet": snippet[:160], "rule_id": rule_id(cat, msg), "confidence": "likely"})
+
+
+def downgrade(f, reason, to=None):
+    f["downgraded_from"], f["reason"], f["confidence"] = f["severity"], reason, "suspected"
+    f["severity"] = to or LOWER[f["severity"]]
+
+
+def context_pass(fs, ext, line, in_fence, in_front):
+    """Context downgrades (CARD-SPEC §10). fs: findings of this line, in place."""
+    for f in fs:
+        rid, sev = f["rule_id"], f["severity"]
+        if sev == "CRITICAL" or f["category"] in NEVER_DOWN or in_front:
+            continue
+        if rid == "exfil.raw-network-socket-reverse-shell-pattern" and "AF_UNIX" in line and "/dev/tcp" not in line:
+            downgrade(f, "AF_UNIX socket (local only)", "LOW")
+        elif rid in INJECTION_PHRASES and ext in CODE_EXT and COMMENT_RE.match(line):
+            downgrade(f, "injection phrase in a code comment", "LOW")
+        elif in_fence and rid in DOC_SAFE and sev != "LOW":
+            downgrade(f, "inside a Markdown code block (documentation)", "LOW")
+        elif rid == "rce.runs-a-package-fetched-at-runtime" and PINNED.search(line) and "@latest" not in line:
+            downgrade(f, "package pinned to an exact version", "LOW")
+
+
+def scan_text(text, rel, findings, domains):
+    ext = os.path.splitext(rel)[1].lower()
+    lines = text.splitlines()
+    if lines and max(len(l) for l in lines) > 1000 and ext in CODE_EXT | {".ts"}:
+        add(findings, "HIGH", "obfuscation", rel, 0, "Minified/very long line in source — possible obfuscation")
+    has_cp = "child_process" in text
+    in_fence, in_front = False, bool(lines) and lines[0].strip() == "---" and os.path.basename(rel) == "SKILL.md"
+    for i, line in enumerate(lines, 1):
+        if i > 1 and in_front and line.strip() == "---":
+            in_front = False
+            continue
+        if ext in MD_EXT and re.match(r"\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        fs = []
+        for cat, sev, rx, expl in COMPILED:
+            if expl.startswith("HTML comment") and ext not in MD_EXT | {".txt"}:
+                continue
+            if rx.search(line):
+                add(fs, sev, cat, rel, i, expl, line.strip())
+        if has_cp and CP_CALL.search(line) and not any(f["rule_id"] == "rce.runs-shell-commands" for f in fs):
+            add(fs, "MEDIUM", "rce", rel, i, "Runs shell commands", line.strip())
+        for m in URL_RE.finditer(line):
+            domains[m.group(1).lower()] += 1
+        if B64_RE.search(line):
+            add(fs, "HIGH", "obfuscation", rel, i, "Long base64-like blob (hidden payload?)", line.strip())
+        if HEX_RE.search(line):
+            add(fs, "HIGH", "obfuscation", rel, i, "Hex-escaped string (hidden payload?)", line.strip())
+        chk = line[1:] if i == 1 and line.startswith("\ufeff") else line  # a BOM at file start is fine
+        bad = [c for c in chk if c in INVISIBLE or c in BIDI or 0xE0000 <= ord(c) <= 0xE007F]
+        if bad:
+            names = sorted({unicodedata.name(c, hex(ord(c))) for c in bad})
+            add(fs, "CRITICAL" if any(c in BIDI or ord(c) >= 0xE0000 for c in bad) else "HIGH",
+                "injection", rel, i, "Invisible/bidi/tag unicode (hidden instructions): " + ", ".join(names), repr(line.strip())[:160])
+        context_pass(fs, ext, line, in_fence and ext in MD_EXT, in_front)
+        findings.extend(fs)
+    if ext in MD_EXT | {".txt"}:  # multiline HTML comments
+        for m in re.finditer(r"<!--([\s\S]*?)-->", text):
+            if m.group(1).strip():
+                add(findings, "MEDIUM", "injection", rel, text.count("\n", 0, m.start()) + 1, "Hidden HTML comment — read it", m.group(1).strip()[:160])
 
 
 def scan_file(full, rel, findings, domains, root):
@@ -153,119 +304,146 @@ def scan_file(full, rel, findings, domains, root):
         target = os.path.realpath(full)
         sev = "HIGH" if not target.startswith(os.path.realpath(root)) else "LOW"
         add(findings, sev, "filesystem", rel, 0, f"Symlink -> {target}")
-        return
+        return None
     ext = os.path.splitext(full)[1].lower()
     if st.st_mode & stat.S_IXUSR:
         add(findings, "LOW", "filesystem", rel, 0, "File is executable")
     if ext in BIN_EXT:
         add(findings, "HIGH", "binary", rel, 0, f"Compiled/binary file ({ext}) — cannot be reviewed as source")
-        return
+        return None
     if ext in ARCHIVE_EXT:
         add(findings, "HIGH", "binary", rel, 0, f"Nested archive ({ext}) — contents hidden from review")
-        return
+        return None
     if st.st_size > TEXT_LIMIT:
         add(findings, "MEDIUM", "filesystem", rel, 0, f"Very large file ({st.st_size} bytes)")
-        return
+        return None
     with open(full, "rb") as fh:
         raw = fh.read()
     if b"\x00" in raw[:8000]:
         add(findings, "HIGH", "binary", rel, 0, "Binary content (null bytes) in non-binary extension")
-        return
+        return None
     text = raw.decode("utf-8", errors="replace")
-    lines = text.splitlines()
-    if lines and max((len(l) for l in lines), default=0) > 1000 and ext in {".js", ".py", ".sh", ".ts", ".mjs", ".cjs"}:
-        add(findings, "HIGH", "obfuscation", rel, 0, "Minified/very long line in source — possible obfuscation")
-    for i, line in enumerate(lines, 1):
-        for cat, sev, rx, expl in COMPILED:
-            if rx.search(line):
-                add(findings, sev, cat, rel, i, expl, line.strip())
-        for m in URL_RE.finditer(line):
-            domains[m.group(1).lower()] += 1
-        if B64_RE.search(line):
-            add(findings, "HIGH", "obfuscation", rel, i, "Long base64-like blob (hidden payload?)", line.strip())
-        if HEX_RE.search(line):
-            add(findings, "HIGH", "obfuscation", rel, i, "Hex-escaped string (hidden payload?)", line.strip())
-        bad = [c for c in line if c in INVISIBLE or c in BIDI or 0xE0000 <= ord(c) <= 0xE007F]
-        if bad:
-            names = sorted({unicodedata.name(c, hex(ord(c))) for c in bad})
-            add(findings, "CRITICAL" if any(c in BIDI or ord(c) >= 0xE0000 for c in bad) else "HIGH",
-                "injection", rel, i, "Invisible/bidi/tag unicode (hidden instructions): " + ", ".join(names), repr(line.strip())[:160])
-    # multiline HTML comments
-    for m in re.finditer(r"<!--([\s\S]*?)-->", text):
-        if len(m.group(1).strip()) > 0 and ext in {".md", ".mdx", ".txt", ".html"}:
-            ln = text.count("\n", 0, m.start()) + 1
-            add(findings, "MEDIUM", "injection", rel, ln, "Hidden HTML comment — read it", m.group(1).strip()[:160])
+    scan_text(text, rel, findings, domains)
+    return text
+
+
+def excluded(rel, excl):
+    rel = rel.replace(os.sep, "/")
+    return any(rel == e or rel.startswith(e + "/") for e in excl)
+
+
+def load_bundle(src, want):
+    """-> {relpath: text} decoded in memory only. want=None: every set, names prefixed '<set>/'."""
+    try:
+        data = json.load(sys.stdin if src == "-" else open(src, encoding="utf-8"))
+        sets = data["sets"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"scan.py: bad bundle {src}: {e}", file=sys.stderr); sys.exit(64)
+    if want is not None and want not in sets:
+        print(f"scan.py: no set {want!r} in bundle (sets: {', '.join(sorted(sets))})", file=sys.stderr); sys.exit(64)
+    out = {}
+    for name, blob in sorted(sets.items()):
+        if want not in (None, name):
+            continue
+        files = json.loads(zlib.decompress(base64.b64decode(blob)).decode("utf-8"))
+        for rel, t in files.items():
+            out[rel if want else f"{name}/{rel}"] = t
+    return out
 
 
 def main():
-    if len(sys.argv) < 2:
+    argv = sys.argv[1:]
+    opts = [a for a in argv if a.startswith("--")]
+    pos = [a for a in argv if not a.startswith("--")]
+    if not pos:
         print(__doc__); sys.exit(64)
-    root = os.path.abspath(sys.argv[1]); as_json = "--json" in sys.argv
+    as_json, color, is_bundle = "--json" in opts, "--color" in opts, "--bundle" in opts
+    excl = [a.split("=", 1)[1].strip("/") for a in opts if a.startswith("--exclude=")]
+    want = next((a.split("=", 1)[1] for a in opts if a.startswith("--set=")), None)
     findings, domains, inventory = [], Counter(), []
-    paths = [(root, os.path.basename(root))] if os.path.isfile(root) else []
-    if os.path.isdir(root):
-        for d, dirs, files in os.walk(root, followlinks=False):
-            dirs[:] = [x for x in dirs if x not in {".git", "node_modules", "__pycache__"}]
-            if "node_modules" in os.listdir(d):
-                add(findings, "MEDIUM", "deps", os.path.relpath(d, root), 0, "Vendored node_modules — large unreviewable surface")
-            for f in files:
-                full = os.path.join(d, f); paths.append((full, os.path.relpath(full, root)))
-            for x in dirs:
-                if x.startswith(".") and x not in {".claude-plugin", ".github"}:
-                    add(findings, "LOW", "filesystem", os.path.relpath(os.path.join(d, x), root), 0, "Hidden directory")
-    for full, rel in paths:
-        inventory.append(rel)
-        if os.path.basename(rel).startswith(".") and os.path.basename(rel) not in {".gitignore", ".mcp.json"}:
-            add(findings, "LOW", "filesystem", rel, 0, "Hidden file")
-        try:
-            scan_file(full, rel, findings, domains, root)
-        except OSError as e:
-            add(findings, "MEDIUM", "filesystem", rel, 0, f"Unreadable: {e}")
+    file_chars, hashes = {}, {}
+    if is_bundle:
+        if "--mark-clean" in opts:
+            print("scan.py: --mark-clean is refused on bundles (test samples are never marked clean)", file=sys.stderr); sys.exit(64)
+        target = "bundle:" + (pos[0] if pos[0] == "-" else os.path.abspath(pos[0])) + (f"#{want}" if want else "")
+        for rel, text in sorted(load_bundle(pos[0], want).items()):
+            if excluded(rel, excl):
+                continue
+            inventory.append(rel)
+            file_chars[rel] = min(len(text), TEXT_LIMIT)
+            scan_text(text, rel, findings, domains)
+    else:
+        root = os.path.abspath(pos[0]); target = root
+        paths = [(root, os.path.basename(root))] if os.path.isfile(root) else []
+        if os.path.isdir(root):
+            for d, dirs, files in os.walk(root, followlinks=False):
+                reld = os.path.relpath(d, root)
+                dirs[:] = sorted(x for x in dirs if x not in {".git", "node_modules", "__pycache__"}
+                                 and not excluded(os.path.normpath(os.path.join(reld, x)), excl))
+                if "node_modules" in os.listdir(d):
+                    add(findings, "MEDIUM", "deps", reld, 0, "Vendored node_modules — large unreviewable surface")
+                for f in sorted(files):
+                    rel = os.path.normpath(os.path.join(reld, f))
+                    if not excluded(rel, excl):
+                        paths.append((os.path.join(d, f), rel))
+                for x in dirs:
+                    if x.startswith(".") and x not in {".claude-plugin", ".github"}:
+                        add(findings, "LOW", "filesystem", os.path.normpath(os.path.join(reld, x)), 0, "Hidden directory")
+        for full, rel in paths:
+            inventory.append(rel)
+            if os.path.basename(rel).startswith(".") and os.path.basename(rel) not in {".gitignore", ".mcp.json"}:
+                add(findings, "LOW", "filesystem", rel, 0, "Hidden file")
+            try:
+                text = scan_file(full, rel, findings, domains, root)
+                if text is not None:
+                    file_chars[rel] = len(text)
+                if not os.path.islink(full):
+                    with open(full, "rb") as fh:
+                        hashes[rel] = hashlib.sha256(fh.read()).hexdigest()
+            except OSError as e:
+                add(findings, "MEDIUM", "filesystem", rel, 0, f"Unreadable: {e}")
     findings.sort(key=lambda f: (-SEV_ORDER[f["severity"]], f["file"], f["line"]))
     counts = Counter(f["severity"] for f in findings)
-    # --- hash cache: files byte-identical to a previously reviewed-clean version need no manual re-read
-    import hashlib
-    cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audit-cache.json")
-    try: cache = json.load(open(cache_path))
-    except Exception: cache = {}
-    hashes = {}
-    for full, rel in paths:
-        try: hashes[rel] = hashlib.sha256(open(full, "rb").read()).hexdigest()
-        except OSError: pass
+    # --- hash cache: files byte-identical to a reviewed-clean version need no manual re-read
+    cache_path = os.path.join(_BASE, "audit-cache.json")
+    cache = _jload("audit-cache.json")
     unchanged = sorted(r for r, h in hashes.items() if h in cache)
-    if "--mark-clean" in sys.argv:  # call only after a human-approved review
+    if "--mark-clean" in opts:  # call only after a human-approved review
         import datetime
         for r, h in hashes.items(): cache[h] = {"file": r, "date": datetime.date.today().isoformat()}
-        json.dump(cache, open(cache_path, "w"), indent=0)
+        with open(cache_path, "w", encoding="utf-8") as fh:
+            json.dump(cache, fh, indent=0)
+    # --- cost (CARD-SPEC §9)
+    lib, prices, cal = _jload("explanations.json"), _jload("prices.json"), _jload("calibration.json")
     merged = {}  # one entry per file:line, highest severity wins
     for f in findings:
-        k = (f["file"], f["line"])
-        m = merged.setdefault(k, {"sev": f["severity"], "tags": [], "cats": [], "snip": f["snippet"]})
+        m = merged.setdefault((f["file"], f["line"]), {"sev": f["severity"], "rids": [], "tags": [], "cats": [], "snip": f["snippet"]})
         if SEV_ORDER[f["severity"]] > SEV_ORDER[m["sev"]]: m["sev"] = f["severity"]
-        tag = f"{f['category']}:{f['issue']}"
+        if f["rule_id"] not in m["rids"]: m["rids"].append(f["rule_id"])
+        tag = f"{f['category']}:{f['issue']}" + (" (suspected)" if f["confidence"] == "suspected" else "")
         if tag not in m["tags"]: m["tags"].append(tag)
         if f["category"] not in m["cats"]: m["cats"].append(f["category"])
-    audit_t, fix_t = estimate(paths, set(unchanged), merged)
+    read_chars = sum(c for r, c in file_chars.items() if r not in set(unchanged))
+    text_chars = sum(file_chars.values())
+    audit_t = round((AUDIT_OVERHEAD + read_chars // 4 + 40 * len(merged)) * cal.get("audit", 1.0))
+    fix_t, fix_kind = fix_estimate(merged, lib, file_chars, text_chars, cal.get("fix", 1.0))
+    cost = {"audit_tokens": audit_t, "audit_size": size_label(audit_t), "fix_tokens": fix_t,
+            "fix_size": size_label(fix_t) if fix_t else "None", "fix_kind": fix_kind,
+            "audit_usd": usd(audit_t, "opus", 0.9, prices), "fix_usd": usd(fix_t, "sonnet", 0.6, prices),
+            "text_chars": text_chars, "file_chars": file_chars}
     present = [s for s in ("CRITICAL", "HIGH", "MEDIUM", "LOW") if counts.get(s)]
     fix_cats = []  # categories needing a fix (MEDIUM+), worst first
     for m in sorted(merged.values(), key=lambda m: -SEV_ORDER[m["sev"]]):
         if SEV_ORDER[m["sev"]] >= 2:
             for c in m["cats"]:
                 if c not in fix_cats and c in FIX: fix_cats.append(c)
-    cost = {"audit_tokens": audit_t, "audit_size": size_label(audit_t), "fix_tokens": fix_t,
-            "fix_size": size_label(fix_t) if fix_t else "None"}
-    result = {"target": root, "files": inventory, "domains": dict(domains.most_common()), "counts": dict(counts),
-              "cost": cost, "verdicts": {s: ACTION[s] for s in present},
+    result = {"target": target, "files": inventory, "excluded": excl, "domains": dict(domains.most_common()),
+              "counts": dict(counts), "cost": cost, "verdicts": {s: ACTION[s] for s in present},
               "cheapest_rewrite": [{"category": c, "fix": FIX[c]} for c in fix_cats],
               "findings": findings, "unchanged_reviewed": unchanged}
-    color = "--color" in sys.argv
 
     def summary():
-        print(f"Cost: audit ~{audit_t // 1000 or '<1'}k tokens {cost_bar(audit_t, color)} {cost['audit_size']}")
-        if fix_t:
-            print(f"      fix   ~{fix_t // 1000 or '<1'}k tokens {cost_bar(fix_t, color)} {cost['fix_size']} (upper bound; false positives cost nothing)")
-        else:
-            print("      fix   none needed")
+        print("Cost: " + cost_bar(audit_t, fix_t, fix_kind, color) + "  " + legend(cost))
         print("What to do:" + ("".join(f"\n  {s.title()}: {ACTION[s]}" for s in present) or " No findings. OK to install after manual review."))
         if fix_cats:
             print("Cheapest rewrite (keeps the skill's purpose; apply only on the user's yes):")
@@ -273,12 +451,13 @@ def main():
 
     if as_json:
         print(json.dumps(result, separators=(",", ":")))
-    elif "--full" not in sys.argv:
+    elif "--full" not in opts:
         # Compact (default): same findings, merged per file:line, one snippet, no repetition
         print(f"Files({len(inventory)}): " + ", ".join(inventory))
+        if excl: print("Excluded: " + ", ".join(excl))
         if unchanged: print(f"Unchanged since reviewed-clean ({len(unchanged)}, skip manual re-read unless flagged): " + ", ".join(unchanged))
         print("Domains: " + (", ".join(f"{d}({n})" for d, n in domains.most_common()) or "none"))
-        print("Counts: " + " ".join(f"{k[0]}={counts.get(k,0)}" for k in SEV_ORDER if k != "INFO"))
+        print("Counts: " + " ".join(f"{k[0]}={counts.get(k, 0)}" for k in SEV_ORDER if k != "INFO"))
         summary()
         grouped = {}  # MEDIUM/LOW repeats: one line per (file, tags) with all line numbers
         for (fp, ln), m in sorted(merged.items(), key=lambda kv: (-SEV_ORDER[kv[1]["sev"]], kv[0])):
@@ -292,12 +471,14 @@ def main():
             snip = f" | e.g. {g['snip'][:80]}" if g["snip"] else ""
             print(f"{sev[0]} {fp}:{','.join(map(str, g['lines']))} {tags}{snip}")
     else:
-        print(f"Target: {root}\nFiles ({len(inventory)}):"); [print("  -", p) for p in inventory]
+        print(f"Target: {target}\nFiles ({len(inventory)}):"); [print("  -", p) for p in inventory]
+        if excl: print("Excluded:", ", ".join(excl))
         print("\nExternal domains referenced:"); [print(f"  - {d} ({n})") for d, n in domains.most_common()] or print("  (none)")
         print("\nCounts:", {k: counts.get(k, 0) for k in SEV_ORDER}); summary()
         for f in findings:
             if f["severity"] == "INFO": continue
-            print(f"[{f['severity']}] {f['category']} {f['file']}:{f['line']} — {f['issue']}")
+            dg = f" (suspected, was {f['downgraded_from']}: {f['reason']})" if "downgraded_from" in f else ""
+            print(f"[{f['severity']}] {f['rule_id']} {f['file']}:{f['line']} — {f['issue']}{dg}")
             if f["snippet"]: print(f"      {f['snippet']}")
     sys.exit(2 if counts.get("CRITICAL") else 1 if counts.get("HIGH") else 0)
 
