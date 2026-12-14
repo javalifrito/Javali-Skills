@@ -105,6 +105,12 @@
       "not_for": "Clicking apps or non-Mac devices; use computer use.",
       "added": "2026-12-07"
     },
+    "new-proj": {
+      "shelf": "brain",
+      "for": "Start a new Second Brain project with every day-one item via brain.py new-project.",
+      "not_for": "Setting up a whole new system; use ai-starting-setup.",
+      "added": "2026-12-14"
+    },
     "obsidian-bases": {
       "shelf": "brain",
       "for": "Create and edit Obsidian Bases (.base files): views, filters, formulas.",
