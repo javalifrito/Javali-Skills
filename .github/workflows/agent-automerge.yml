@@ -1,0 +1,38 @@
+# Agent auto-merge (owner rule R17, 2026-11-30): merges the owner's own agent PRs (branch claude/*, author
+# javalifrito, same repo, not draft, no "hold" label) once every check on the head commit is green.
+# Agents never call merge themselves, so the Claude app's per-merge approval never fires.
+# Runs only when a CI workflow finishes for a pull request (no schedule: zero idle Actions minutes).
+# Squash merge pinned to the checked SHA; never force-pushes, never deletes branches. Rules: .github/scripts/agent_automerge.py
+# Keep a PR open for a human look: mark it draft or add the label "hold".
+name: agent-automerge
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+  actions: read
+concurrency:
+  group: agent-automerge
+  cancel-in-progress: false
+jobs:
+  automerge:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          sparse-checkout: .github/scripts
+      - name: self-test (a broken merger never merges)
+        run: python3 -I .github/scripts/test_agent_automerge.py
+      - name: merge green agent PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_LOGIN: javalifrito
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: python3 -I .github/scripts/agent_automerge.py
