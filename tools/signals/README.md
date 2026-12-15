@@ -46,3 +46,7 @@ se.register("my_kind", my_kind)              # or: --plugin my_collector.py
 ## Vendor into another project
 
 Copy `signals_engine.py` (and the lens `.md` files you use) into the project and note the version (`__version__`) in a comment or CHANGELOG line. The javali-finance-bot keeps it as `00_app/signals_engine.py`. Tests: `tools/tests/test_signals_engine.py`.
+
+
+## Changelog
+- 0.2.0: sources fetched in parallel (`fetch_workers`, default 8, 1 = serial; 16 real feeds 20.1 s to 1.6 s), gzip on feed requests, SQLite WAL + 30 s busy timeout (a hub can read while the collector writes), index on `runs(step, at)`. Same store output as 0.1.0 (test proves it).

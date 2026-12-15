@@ -347,5 +347,62 @@ class ConfigCliTest(Base):
         self.assertEqual((code, out["collect"]["new"]), (0, 1))
 
 
+
+class SpeedTests(unittest.TestCase):
+    """v0.2.0: parallel fetch gives the same store as serial; WAL; gzip; runs index."""
+
+    def _cfg(self, db, workers):
+        srcs = [{"name": "f{}".format(i), "kind": "rss", "url": "http://f/{}".format(i)} for i in range(6)]
+        return se.load_config({"db": db, "sources": srcs, "fetch_workers": workers,
+                               "lens": {"keywords": [], "block": [], "threshold": -1000, "max_queue": 1000},
+                               "judge": {"backend": "none"}})
+
+    def _feed(self, url, timeout=0):
+        n = url.rsplit("/", 1)[-1]
+        if n == "3":
+            raise OSError("boom")
+        return RSS.replace(b"g1", "g1-{}".format(n).encode()).replace(b"/btc", "/btc{}".format(n).encode())
+
+    def _run(self, workers):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = self._cfg(os.path.join(d, "s.db"), workers)
+            conn = se.connect(cfg["db"])
+            res = se.collect(conn, cfg, ctx={"fetch": self._feed, "now": NOW})
+            rows = [tuple(r) for r in conn.execute("SELECT id, source, title, cluster, status FROM items ORDER BY id")]
+            conn.close()
+            return res, rows
+
+    def test_parallel_equals_serial(self):
+        r1, rows1 = self._run(1)
+        r8, rows8 = self._run(8)
+        self.assertEqual(rows1, rows8)
+        self.assertEqual([(s["source"], s["new"], bool(s["error"])) for s in r1["sources"]],
+                         [(s["source"], s["new"], bool(s["error"])) for s in r8["sources"]])
+        self.assertEqual(r8["errors"], 1)  # the failing feed is isolated, the other five stored
+
+    def test_wal_and_runs_index(self):
+        with tempfile.TemporaryDirectory() as d:
+            conn = se.connect(os.path.join(d, "s.db"))
+            self.assertEqual(conn.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+            names = [r[1] for r in conn.execute("PRAGMA index_list(runs)")]
+            self.assertIn("runs_step_at", names)
+            conn.close()
+
+    def test_http_get_sends_gzip_and_decodes(self):
+        import gzip as gz
+
+        class Resp(io.BytesIO):
+            headers = {"Content-Encoding": "gzip"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        seen = {}
+
+        def fake_open(req, timeout=0):
+            seen["ae"] = req.get_header("Accept-encoding")
+            return Resp(gz.compress(b"<rss/>"))
+        with mock.patch.object(se.urllib.request, "urlopen", fake_open):
+            self.assertEqual(se.http_get("http://x"), b"<rss/>")
+        self.assertEqual(seen["ae"], "gzip")
+
 if __name__ == "__main__":
     unittest.main()
