@@ -42,7 +42,10 @@
     "json-canvas": "brain",
     "obsidian-cli": "brain",
     "vercel-composition-patterns": "engineering",
-    "vercel-react-view-transitions": "design"
+    "vercel-react-view-transitions": "design",
+    "pstack": "engineering",
+    "thermo-nuclear-code-quality-review": "engineering",
+    "ponytail": "engineering"
   },
   "skills": {
     "ai-starting-setup": {
@@ -218,6 +221,414 @@
       "for": "Create or edit a skill and check it works before deployment.",
       "not_for": "Reviewing someone else's skill; use skill-reviewer.",
       "added": "2026-12-07"
+    },
+    "architect": {
+      "shelf": "engineering",
+      "for": "Sketch types and module structure before coding, then steer the build. (pstack, /architect)",
+      "not_for": "Small edits with an obvious shape.",
+      "added": "2026-12-21"
+    },
+    "arena": {
+      "shelf": "engineering",
+      "for": "Run several parallel attempts at one task and graft the best parts. (pstack)",
+      "not_for": "Cheap or routine tasks; it multiplies token cost.",
+      "added": "2026-12-21"
+    },
+    "automate-me": {
+      "shelf": "habits",
+      "for": "Turn your working style into a personal -mode skill. (pstack)",
+      "not_for": "Writing a general skill; use skill-creator or writing-skills.",
+      "added": "2026-12-21"
+    },
+    "benchmark-checklist": {
+      "shelf": "engineering",
+      "for": "Vet a performance measurement before trusting it. (pstack)",
+      "not_for": "Profiling or fixing the slowdown itself.",
+      "added": "2026-12-21"
+    },
+    "blast-radius": {
+      "shelf": "engineering",
+      "for": "Find what a change could break outside the diff before shipping. (pstack)",
+      "not_for": "Reviewing code style; use a code review skill.",
+      "added": "2026-12-21"
+    },
+    "bro": {
+      "shelf": "habits",
+      "for": "Restate the last message in plain words, no jargon. (pstack)",
+      "not_for": "Explaining a whole body of work; use teach.",
+      "added": "2026-12-21"
+    },
+    "correct": {
+      "shelf": "engineering",
+      "for": "Find mistakes agents keep repeating in a repo and make them impossible. (pstack)",
+      "not_for": "Fixing one bug; use systematic-debugging.",
+      "added": "2026-12-21"
+    },
+    "create-formal-verification-skill": {
+      "shelf": "engineering",
+      "for": "Generate a project skill that formally proves a key code property. (pstack)",
+      "not_for": "Projects without a high-cost bug area; use tests.",
+      "added": "2026-12-21"
+    },
+    "create-verification-skill": {
+      "shelf": "engineering",
+      "for": "Generate a project skill that drives the app like a user. (pstack)",
+      "not_for": "One-off manual checks.",
+      "added": "2026-12-21"
+    },
+    "figure-it-out": {
+      "shelf": "engineering",
+      "for": "Design an auditable playbook for big work no other playbook fits. (pstack)",
+      "not_for": "Tasks a normal plan covers; use writing-plans.",
+      "added": "2026-12-21"
+    },
+    "how": {
+      "shelf": "engineering",
+      "for": "Explain how code works before you change it. (pstack, /how)",
+      "not_for": "Design rationale; use why.",
+      "added": "2026-12-21"
+    },
+    "in-your-own-words": {
+      "shelf": "habits",
+      "for": "Restate the user's goals and problem to check understanding. (pstack)",
+      "not_for": "Summarising finished work; use ketchup.",
+      "added": "2026-12-21"
+    },
+    "interrogate": {
+      "shelf": "engineering",
+      "for": "Adversarial multi-model review that stress-tests code or a plan. (pstack)",
+      "not_for": "Quick everyday reviews; costly multi-model run.",
+      "added": "2026-12-21"
+    },
+    "ketchup": {
+      "shelf": "habits",
+      "for": "Catch the user up on what changed since their last message. (pstack)",
+      "not_for": "Long handoffs between sessions; use recall.",
+      "added": "2026-12-21"
+    },
+    "ketchup-video": {
+      "shelf": "habits",
+      "for": "Catch-up as a short subtitled slide video. (pstack)",
+      "not_for": "Phone-only use; needs local video tools.",
+      "added": "2026-12-21"
+    },
+    "maintain-formal-verification-skill": {
+      "shelf": "engineering",
+      "for": "Bring formal verification back in line after code changes. (pstack)",
+      "not_for": "Projects without a formal verification skill.",
+      "added": "2026-12-21"
+    },
+    "maintain-verification-skill": {
+      "shelf": "engineering",
+      "for": "Keep a project's verification skill and feature map honest. (pstack)",
+      "not_for": "Projects without a verification skill.",
+      "added": "2026-12-21"
+    },
+    "make-bot-ui": {
+      "shelf": "engineering",
+      "for": "Build a UI that wakes a Cursor bot by webhook, on Tailscale. (pstack)",
+      "not_for": "The owner's Mac without a yes: it installs Tailscale with sudo.",
+      "added": "2026-12-21"
+    },
+    "no-comments": {
+      "shelf": "engineering",
+      "for": "Review and clean code comments with the Comment Sicko agent. (pstack)",
+      "not_for": "Writing docs; use technical-writing.",
+      "added": "2026-12-21"
+    },
+    "no-prose": {
+      "shelf": "engineering",
+      "for": "Replace agent prose rules with code, lints and tests. (pstack)",
+      "not_for": "javali-vault: its CLAUDE.md is generated; never run it there.",
+      "added": "2026-12-21"
+    },
+    "ponytail": {
+      "shelf": "engineering",
+      "for": "Smallest change that fully solves a coding task; anti over-engineering. (ponytail)",
+      "not_for": "Tasks where the owner asked for a full or robust build.",
+      "added": "2026-12-21"
+    },
+    "ponytail-audit": {
+      "shelf": "engineering",
+      "for": "Whole-repo quality audit: bugs, security, load, bloat. (ponytail)",
+      "not_for": "Reviewing one change; use ponytail-review.",
+      "added": "2026-12-21"
+    },
+    "ponytail-debt": {
+      "shelf": "engineering",
+      "for": "List shortcut: comments as a debt ledger. (ponytail)",
+      "not_for": "Repos that never used ponytail shortcut comments.",
+      "added": "2026-12-21"
+    },
+    "ponytail-gain": {
+      "shelf": "engineering",
+      "for": "Show ponytail's benchmark savings. (ponytail)",
+      "not_for": "Measuring your own project's savings.",
+      "added": "2026-12-21"
+    },
+    "ponytail-help": {
+      "shelf": "engineering",
+      "for": "Quick reference for ponytail levels and commands. (ponytail)",
+      "not_for": "Installing or updating ponytail; the sync job does that.",
+      "added": "2026-12-21"
+    },
+    "ponytail-review": {
+      "shelf": "engineering",
+      "for": "Review one change: logic, safety, simplicity. (ponytail)",
+      "not_for": "Whole-repo audits; use ponytail-audit.",
+      "added": "2026-12-21"
+    },
+    "ponytail-task-to-pr": {
+      "shelf": "engineering",
+      "for": "Turn a task into a PR, then review and fix it. (ponytail)",
+      "not_for": "Repos where you may not open PRs.",
+      "added": "2026-12-21"
+    },
+    "poteto-help": {
+      "shelf": "engineering",
+      "for": "Guide to pstack setup and which pstack skill or playbook to use. (pstack)",
+      "not_for": "Non-pstack questions.",
+      "added": "2026-12-21"
+    },
+    "poteto-mode": {
+      "shelf": "engineering",
+      "for": "pstack's full working style: playbooks, subagents, verified work. (pstack, /poteto-mode)",
+      "not_for": "Overriding the owner's rule card; the card wins on autonomy.",
+      "added": "2026-12-21"
+    },
+    "principle-attack-the-premise": {
+      "shelf": "engineering",
+      "for": "After two fixes with one premise fail, question the premise. (pstack principle)",
+      "not_for": "A first failed attempt.",
+      "added": "2026-12-21"
+    },
+    "principle-boundary-discipline": {
+      "shelf": "engineering",
+      "for": "Wire validation and error handling at system boundaries. (pstack principle)",
+      "not_for": "Internal pure functions.",
+      "added": "2026-12-21"
+    },
+    "principle-build-the-lever": {
+      "shelf": "engineering",
+      "for": "Build a tool or script before doing repetitive work by hand. (pstack principle)",
+      "not_for": "Truly one-off edits.",
+      "added": "2026-12-21"
+    },
+    "principle-encode-lessons-in-structure": {
+      "shelf": "engineering",
+      "for": "Turn a repeated instruction into a lint, check or script. (pstack principle)",
+      "not_for": "First-time instructions.",
+      "added": "2026-12-21"
+    },
+    "principle-exhaust-the-design-space": {
+      "shelf": "engineering",
+      "for": "Explore many designs for a novel UI or architecture choice. (pstack principle)",
+      "not_for": "Decisions with a clear precedent.",
+      "added": "2026-12-21"
+    },
+    "principle-experience-first": {
+      "shelf": "engineering",
+      "for": "Weigh product and UX tradeoffs from the user's side. (pstack principle)",
+      "not_for": "Pure backend refactors.",
+      "added": "2026-12-21"
+    },
+    "principle-explain-the-number": {
+      "shelf": "engineering",
+      "for": "Explain a metric before trusting or acting on it. (pstack principle)",
+      "not_for": "Non-numeric decisions.",
+      "added": "2026-12-21"
+    },
+    "principle-fix-root-causes": {
+      "shelf": "engineering",
+      "for": "Debug to the root cause, not the symptom. (pstack principle)",
+      "not_for": "Emergency hotfixes you will revisit.",
+      "added": "2026-12-21"
+    },
+    "principle-foundational-thinking": {
+      "shelf": "engineering",
+      "for": "Pick core types and data structures before writing logic. (pstack principle)",
+      "not_for": "Tiny scripts.",
+      "added": "2026-12-21"
+    },
+    "principle-guard-the-context-window": {
+      "shelf": "engineering",
+      "for": "Keep context small: big outputs, long files, fan-out. (pstack principle)",
+      "not_for": "Short sessions.",
+      "added": "2026-12-21"
+    },
+    "principle-laziness-protocol": {
+      "shelf": "engineering",
+      "for": "Keep diffs small; refuse needless layers. (pstack principle)",
+      "not_for": "Builds the owner asked to be complete.",
+      "added": "2026-12-21"
+    },
+    "principle-make-operations-idempotent": {
+      "shelf": "engineering",
+      "for": "Make commands safe to re-run after crashes. (pstack principle)",
+      "not_for": "Read-only code.",
+      "added": "2026-12-21"
+    },
+    "principle-migrate-callers-then-delete-legacy-apis": {
+      "shelf": "engineering",
+      "for": "Move all callers to a new API, then delete the old. (pstack principle)",
+      "not_for": "Public APIs with outside users.",
+      "added": "2026-12-21"
+    },
+    "principle-minimize-reader-load": {
+      "shelf": "engineering",
+      "for": "Shape code so it is easy to trace. (pstack principle)",
+      "not_for": "Generated code.",
+      "added": "2026-12-21"
+    },
+    "principle-model-the-domain": {
+      "shelf": "engineering",
+      "for": "Model state explicitly when logic branches a lot. (pstack principle)",
+      "not_for": "Stateless helpers.",
+      "added": "2026-12-21"
+    },
+    "principle-never-block-on-the-human": {
+      "shelf": "engineering",
+      "for": "Proceed on reversible work instead of asking. (pstack principle)",
+      "not_for": "Secrets, money, production or public steps: ask (rule card).",
+      "added": "2026-12-21"
+    },
+    "principle-outcome-oriented-execution": {
+      "shelf": "engineering",
+      "for": "Run planned migrations phase by phase toward the outcome. (pstack principle)",
+      "not_for": "Unplanned small fixes.",
+      "added": "2026-12-21"
+    },
+    "principle-prove-it-works": {
+      "shelf": "engineering",
+      "for": "Verify the result before declaring done. (pstack principle)",
+      "not_for": "Nothing: always applies.",
+      "added": "2026-12-21"
+    },
+    "principle-redesign-from-first-principles": {
+      "shelf": "engineering",
+      "for": "Redesign when a new requirement doesn't fit the design. (pstack principle)",
+      "not_for": "Requirements that fit cleanly.",
+      "added": "2026-12-21"
+    },
+    "principle-separate-before-serializing-shared-state": {
+      "shelf": "engineering",
+      "for": "Split shared state before parallel actors write it. (pstack principle)",
+      "not_for": "Single-writer code.",
+      "added": "2026-12-21"
+    },
+    "principle-sequence-verifiable-units": {
+      "shelf": "engineering",
+      "for": "Split multi-step work into checkable units. (pstack principle)",
+      "not_for": "Single small edits.",
+      "added": "2026-12-21"
+    },
+    "principle-subtract-before-you-add": {
+      "shelf": "engineering",
+      "for": "Remove before adding during refactors or rewrites. (pstack principle)",
+      "not_for": "Greenfield code.",
+      "added": "2026-12-21"
+    },
+    "principle-test-behavior-not-implementation": {
+      "shelf": "engineering",
+      "for": "Test behaviour, not internals, when writing tests. (pstack principle)",
+      "not_for": "Choosing a test framework.",
+      "added": "2026-12-21"
+    },
+    "principle-type-system-discipline": {
+      "shelf": "engineering",
+      "for": "Design tight types and signatures. (pstack principle)",
+      "not_for": "Untyped quick scripts.",
+      "added": "2026-12-21"
+    },
+    "recall": {
+      "shelf": "habits",
+      "for": "Rebuild recent working context from chat history and live state. (pstack)",
+      "not_for": "Vault projects: use the brain.py start command first.",
+      "added": "2026-12-21"
+    },
+    "reflect": {
+      "shelf": "habits",
+      "for": "Turn session learnings into concrete edits. (pstack)",
+      "not_for": "Vault rules: those change only in 10 Rules.",
+      "added": "2026-12-21"
+    },
+    "reframe": {
+      "shelf": "habits",
+      "for": "Learn the expert words for what you're building. (pstack)",
+      "not_for": "Explaining code; use how.",
+      "added": "2026-12-21"
+    },
+    "setup-pstack": {
+      "shelf": "engineering",
+      "for": "Pick pstack's models and budget per role. (pstack)",
+      "not_for": "Claude-only setups: it writes a Cursor rules file.",
+      "added": "2026-12-21"
+    },
+    "sharpen": {
+      "shelf": "engineering",
+      "for": "Make a task deeper, not bigger, and rewrite the prompt. (pstack)",
+      "not_for": "Tasks already well specified.",
+      "added": "2026-12-21"
+    },
+    "show-me-your-work": {
+      "shelf": "engineering",
+      "for": "Keep a TSV decision log for long unattended runs. (pstack)",
+      "not_for": "Short interactive tasks.",
+      "added": "2026-12-21"
+    },
+    "statechart": {
+      "shelf": "engineering",
+      "for": "Check a TLA+ model or Lean proof and draw it. (pstack)",
+      "not_for": "Projects without TLA+ or Lean; needs bun and Java.",
+      "added": "2026-12-21"
+    },
+    "swarm": {
+      "shelf": "engineering",
+      "for": "Fan out parallel workers and return one report. (pstack)",
+      "not_for": "Small tasks; costs many agents.",
+      "added": "2026-12-21"
+    },
+    "tdd": {
+      "shelf": "engineering",
+      "for": "Test-first work when you ask for TDD or a failing test. (pstack)",
+      "not_for": "Normal coding; use test-driven-development by default.",
+      "added": "2026-12-21"
+    },
+    "teach": {
+      "shelf": "habits",
+      "for": "Explain a body of work so a person truly understands it. (pstack)",
+      "not_for": "One message; use bro.",
+      "added": "2026-12-21"
+    },
+    "technical-writing": {
+      "shelf": "habits",
+      "for": "Write technical docs to a layered style standard. (pstack)",
+      "not_for": "Casual chat replies.",
+      "added": "2026-12-21"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "shelf": "engineering",
+      "for": "Very strict maintainability review of a branch: structure, giant files, spaghetti. (Cursor)",
+      "not_for": "Bug hunting; use a correctness review.",
+      "added": "2026-12-21"
+    },
+    "typescript-best-practices": {
+      "shelf": "engineering",
+      "for": "TypeScript conventions for writing and reviewing TS code. (pstack)",
+      "not_for": "Other languages.",
+      "added": "2026-12-21"
+    },
+    "unslop": {
+      "shelf": "habits",
+      "for": "Cut AI tells from any writing. (pstack)",
+      "not_for": "Code; prose only.",
+      "added": "2026-12-21"
+    },
+    "why": {
+      "shelf": "engineering",
+      "for": "Explain why code works this way or why a choice was made. (pstack)",
+      "not_for": "How it works; use how.",
+      "added": "2026-12-21"
     }
   }
 }
